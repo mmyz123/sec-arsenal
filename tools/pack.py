@@ -2,7 +2,7 @@
 """Build a release zip with checksums from the SecArsenal package.
 
 Usage:
-    python3 tools/pack.py                       # writes dist/sec-arsenal-1.0.0.zip
+    python3 tools/pack.py                       # writes dist/sec-arsenal-1.1.0.zip
     python3 tools/pack.py --version 1.1.0
     python3 tools/pack.py --out /path/to/dist
 """
@@ -25,7 +25,7 @@ MAX_BYTES = 2 * 1024 * 1024
 def main():
     ap = argparse.ArgumentParser(description="Package SecArsenal for release")
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
-    ap.add_argument("--version", default="1.0.0")
+    ap.add_argument("--version", default="1.1.0")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 

@@ -1,6 +1,6 @@
 # SecArsenal · 授权渗透测试工作流套件
 
-一套面向 **WorkBuddy** 的漏洞挖掘工作流：编排 skill、53 个专项漏洞 playbook、浏览器/安卓执行底座、资产勘探与证据标注工具，以及一个「漏洞测试专家」Agent。
+一套漏洞挖掘工作流：编排 skill、53 个专项漏洞 playbook、浏览器/安卓执行底座、资产勘探与证据标注工具，以及一个「漏洞测试专家」Agent。基于 **Agent Skills 开放标准**，可安装到 WorkBuddy、Claude Code、Codex CLI、Gemini CLI、Cursor、GitHub Copilot、OpenCode 或任意使用 `~/.agents/skills/` 的 Agent。
 
 > **仅限授权测试。** 使用者必须持有目标书面授权。本套件的所有红线、限速、打码与门禁纪律都是为了让测试停在授权边界内；请勿用于未授权目标。作者不对误用承担责任。
 
@@ -14,40 +14,66 @@
 | `apps/VulnShot/` | 证据截图与标注工具源码（Python + PowerShell） |
 | `apps/SecDroid/` | 安卓动态测试底座源码（Python） |
 | `apps/SecBrowser/` | 浏览器自动化底座**源码**（C#/.NET，不含 CEF 二进制） |
-| `tools/` | 安装自检 `doctor.py`、发布打包 `pack.py`、发布门禁 `verify_release.py` |
+| `tools/` | 跨 Agent 适配核心 `adapt.py`、安装自检 `doctor.py`、发布打包 `pack.py`、发布门禁 `verify_release.py` |
+
+## 支持的 Agent
+
+| `-Agent` / `--agent` | 安装位置 | 专家形式 |
+|---|---|---|
+| `workbuddy`（默认） | `~/.workbuddy/skills/` | 专家包，自动注册到专家中心 |
+| `claude` | `~/.claude/skills/` | `~/.claude/agents/vuln-hunter.md` 子 Agent + `CLAUDE.md` |
+| `codex` | `~/.codex/skills/` | `vuln-hunter/SKILL.md` + `AGENTS.md` |
+| `gemini` | `~/.gemini/skills/` | `vuln-hunter/SKILL.md` + `GEMINI.md` |
+| `cursor` | `~/.cursor/skills/` | `vuln-hunter/SKILL.md` + `.cursor/rules/*.mdc` |
+| `copilot` | `~/.copilot/skills/` | `vuln-hunter/SKILL.md` + `copilot-instructions.md` |
+| `opencode` | `~/.config/opencode/skills/` | `vuln-hunter/SKILL.md` + `AGENTS.md` |
+| `agents` | `~/.agents/skills/` | 开放标准通用目录 + `AGENTS.md` |
+| `auto` | 自动探测已存在的 Agent 目录 | 取第一个命中的 |
+
+88 个 skill 是标准 `SKILL.md`，在以上所有 Agent 中通用；专家提示词会按目标格式转换，且带有可视化降级说明（无 `show_widget` 时用 Markdown 表格输出同样的看板）。
 
 ## 安装
 
-### 方式 A · 双击安装（最简单，Windows）
+### 方式 A · 双击安装（WorkBuddy，最简单）
 
-下载本仓库 ZIP 并解压 → 双击 **`安装.bat`** → 重启 WorkBuddy → 在专家中心选「漏洞测试专家」。
+下载仓库 ZIP 解压 → 双击 **`安装.bat`** → 重启 WorkBuddy → 专家中心选「漏洞测试专家」。不需要 GitHub、不需要网络。
 
-不需要 GitHub、不需要网络、不需要填仓库地址。安装.bat 会从它所在的文件夹读取本地包。
+### 方式 B · 一条命令在线安装
 
-### 方式 B · 一条命令在线安装（Windows PowerShell）
+Windows PowerShell：
 
 ```powershell
+# WorkBuddy（默认）
 iex "& { $(irm https://raw.githubusercontent.com/mmyz123/sec-arsenal/main/install.ps1) } -Repo 'mmyz123/sec-arsenal'"
+
+# 其他 Agent：加 -Agent 即可
+iex "& { $(irm https://raw.githubusercontent.com/mmyz123/sec-arsenal/main/install.ps1) } -Agent claude -Repo 'mmyz123/sec-arsenal'"
+iex "& { $(irm https://raw.githubusercontent.com/mmyz123/sec-arsenal/main/install.ps1) } -Agent codex -Repo 'mmyz123/sec-arsenal'"
 ```
 
-也可下载 `install.ps1` 后执行：
-
-```powershell
-.\install.ps1 -Repo "mmyz123/sec-arsenal"
-```
-
-### 方式 C · macOS / Linux
+macOS / Linux：
 
 ```bash
-chmod +x install.sh
-./install.sh --repo mmyz123/sec-arsenal
+curl -fsSL https://raw.githubusercontent.com/mmyz123/sec-arsenal/main/install.sh | bash -s -- --agent claude --repo mmyz123/sec-arsenal
 ```
 
-本地已克隆仓库时直接 `./install.sh` 即可自动识别本地包。
+### 方式 C · 本地仓库安装
+
+```powershell
+.\install.ps1 -Agent workbuddy            # Windows
+.\install.ps1 -Agent claude               # 装到 Claude Code
+```
+
+```bash
+chmod +x install.sh && ./install.sh --agent codex       # macOS / Linux
+./install.sh --agent auto                                # 自动探测
+```
+
+跨 Agent 安装需要先有 Python 3；安装器会探测可用的解释器（并跳过 Microsoft Store 的重定向占位符）。
 
 ### 安装器做了什么
 
-下载/读取发布包 → 可选 SHA256 校验（Release 提供 `checksums.txt` 时）→ 备份已有的同名内容 → 复制 skill 与专家 → **自动注册专家到专家中心** → 把 `<USERPROFILE>` 写回本机路径 → 写安装清单（供更新/卸载）。
+下载/读取发布包 → 可选 SHA256 校验 → 复制 skill 到目标 Agent 的目录 → 按目标格式转换专家提示词并写入入口文件（`CLAUDE.md` / `AGENTS.md` 等）→ 把 `<USERPROFILE>` 写回本机路径 → 写安装清单（供更新/卸载）。WorkBuddy 额外自动注册专家到专家中心。
 
 **不会**自动安装外部安全工具或浏览器二进制——见下节。
 
@@ -56,18 +82,20 @@ chmod +x install.sh
 | 想做什么 | Windows | macOS / Linux |
 |---|---|---|
 | 看装了什么、缺什么 | `.\install.ps1 -CheckOnly` | `./install.sh --check` |
+| 查其他 Agent 的安装状态 | `.\install.ps1 -Agent claude -CheckOnly` | `./install.sh --agent codex --check` |
 | 详细自检报告 | `python tools\doctor.py` | `python3 tools/doctor.py` |
 | 连 apps 源码一起装 | `.\install.ps1 -Components all` | `./install.sh --components all` |
-| 给 apps 建 venv 装 Python 依赖 | `.\install.ps1 -Components all -InstallDeps` | `./install.sh --components all --deps` |
-| 覆盖重装 | `.\install.ps1 -Force` | `rm -rf ~/.workbuddy/sec-arsenal-install.json && ./install.sh` |
+| 只装 skill / 只装专家 | `.\install.ps1 -Components skills` | `./install.sh --components expert` |
+| 覆盖重装 | `.\install.ps1 -Force` | `./install.sh --force` |
 | 卸载（只删本次新增，保留你自己的内容） | `.\install.ps1 -Uninstall` | `./install.sh --uninstall` |
+| 卸载其他 Agent 的安装 | `.\install.ps1 -Agent claude -Uninstall` | `./install.sh --agent codex --uninstall` |
 
-安装清单在 `~/.workbuddy/sec-arsenal-install.json`，记录了本次安装新增的每个目录；卸载只删这些目录，覆盖前的内容会备份到 `~/.workbuddy/.sec-arsenal-backup-<时间>/`。
+安装清单在 `~/.workbuddy/sec-arsenal-install.json`（WorkBuddy）或 `~/sec-arsenal-install.json`（其他 Agent），记录了本次安装新增的每个路径；卸载只删这些路径。WorkBuddy 覆盖前的内容会备份到 `~/.workbuddy/.sec-arsenal-backup-<时间>/`。
 
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.0.0
+python3 tools/pack.py --version 1.1.0
 ```
 
 产出 `dist/sec-arsenal-1.0.0.zip` 和 `dist/checksums.txt`，把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。

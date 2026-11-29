@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # SecArsenal installer for macOS / Linux.
-#   ./install.sh                       # auto-detect local package
-#   ./install.sh --repo owner/repo     # download source archive from GitHub
-#   ./install.sh --zip ./pkg.zip       # install from a local zip
-#   ./install.sh --check               # status only
-#   ./install.sh --uninstall
+#   ./install.sh                          # WorkBuddy, auto-detect local package
+#   ./install.sh --agent claude           # install into ~/.claude
+#   ./install.sh --agent codex            # install into ~/.codex
+#   ./install.sh --agent auto             # detect installed agents
+#   ./install.sh --repo owner/repo        # download from GitHub
+#   ./install.sh --zip ./pkg.zip          # install from a local zip
+#   ./install.sh --check | --uninstall
+#   curl -fsSL https://raw.githubusercontent.com/mmyz123/sec-arsenal/main/install.sh | bash -s -- --agent claude
 set -euo pipefail
 
 WB="${WORKBUDDY_DIR:-$HOME/.workbuddy}"
+AGENT_HOME="${SECARSENAL_HOME:-$HOME}"
+AGENT="workbuddy"
 EXPERT="vuln-hunter"
 SOURCE="auto"
 REPO="${SECARSENAL_REPO:-}"
@@ -16,6 +21,8 @@ COMPONENTS="core"
 CHECK=0
 UNINSTALL=0
 DEPS=0
+FORCE=0
+NOREG=0
 
 log()  { printf '[SecArsenal] %s\n' "$1"; }
 ok()   { printf '[SecArsenal] OK  %s\n' "$1"; }
@@ -28,11 +35,15 @@ while [ "$#" -gt 0 ]; do
     --repo)    REPO="$2"; shift 2 ;;
     --zip)     ZIP="$2"; shift 2 ;;
     --components) COMPONENTS="$2"; shift 2 ;;
+    --agent)   AGENT="$2"; shift 2 ;;
+    --home)    AGENT_HOME="$2"; shift 2 ;;
     --workbuddy-dir) WB="$2"; shift 2 ;;
     --deps)    DEPS=1; shift ;;
+    --force)   FORCE=1; shift ;;
+    --no-register) NOREG=1; shift ;;
     --check)   CHECK=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) fail "unknown option: $1" ;;
   esac
 done
@@ -59,7 +70,7 @@ except Exception:
     data = {"name": "my-experts", "description": "my-experts marketplace (SecArsenal)", "plugins": []}
 plugins = [p for p in data.get("plugins", []) if p.get("name") != name]
 plugins.append({"name": name, "source": "./plugins/" + name,
-                "description": "SecArsenal vulnerability hunter", "version": "1.0.0"})
+                "description": "SecArsenal vulnerability hunter", "version": "1.1.0"})
 data["plugins"] = plugins
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
@@ -93,6 +104,74 @@ rewrite_placeholders() {
       fi
     done
 }
+
+# ---------- cross-agent path ----------
+cross_agent() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    fail "python3 is required for cross-agent install"
+  fi
+  SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+  if [ -f "$SCRIPT_DIR/tools/adapt.py" ]; then
+    ADAPTER="$SCRIPT_DIR/tools/adapt.py"
+  elif [ -n "$REPO" ]; then
+    ADAPTER="$(mktemp).py"
+    curl -fsSL "https://raw.githubusercontent.com/$REPO/main/tools/adapt.py" -o "$ADAPTER" || fail "could not download adapter"
+  else
+    fail "need --repo to download the adapter when piped from URL"
+  fi
+
+  set -- --agent "$AGENT" --home "$AGENT_HOME" --source CrossAgent
+  [ "$NOREG" -eq 1 ] && set -- "$@" --no-register
+  [ "$FORCE" -eq 1 ] && set -- "$@" --force
+  if [ "$COMPONENTS" = "all" ] || [ "$COMPONENTS" = "apps" ]; then
+    set -- "$@" --components "$COMPONENTS"
+  fi
+
+  if [ "$CHECK" -eq 1 ]; then
+    python3 "$ADAPTER" --check "$@"
+    exit 0
+  fi
+  if [ "$UNINSTALL" -eq 1 ]; then
+    python3 "$ADAPTER" --uninstall "$@"
+    exit 0
+  fi
+
+  # resolve package the same way the WorkBuddy path does
+  TMP="$(mktemp -d)"
+  if [ "$SOURCE" = "auto" ]; then
+    if has_pkg "$SCRIPT_DIR"; then SOURCE=local
+    elif [ -n "$ZIP" ]; then SOURCE=zip
+    else SOURCE=github; fi
+  fi
+  case "$SOURCE" in
+    local)
+      has_pkg "$SCRIPT_DIR" || fail "no skills/ and experts/ next to $0"
+      PKG="$SCRIPT_DIR"
+      ;;
+    zip)
+      [ -n "$ZIP" ] && [ -f "$ZIP" ] || fail "specify an existing --zip"
+      unzip -q "$ZIP" -d "$TMP/pkg"
+      PKG="$(find "$TMP/pkg" -mindepth 1 -maxdepth 2 -type d -name skills -exec dirname {} \; | head -1)"
+      [ -n "$PKG" ] && has_pkg "$PKG" || fail "zip has no skills/ and experts/ at root"
+      ;;
+    github)
+      [ -n "$REPO" ] || fail "GitHub install needs --repo owner/repo"
+      URL="https://github.com/$REPO/archive/refs/heads/main.zip"
+      curl -fsSL "$URL" -o "$TMP/src.zip" || fail "download failed"
+      unzip -q "$TMP/src.zip" -d "$TMP/pkg"
+      PKG="$(find "$TMP/pkg" -mindepth 1 -maxdepth 2 -type d -name skills -exec dirname {} \; | head -1)"
+      [ -n "$PKG" ] && has_pkg "$PKG" || fail "archive has no skills/ and experts/ at root"
+      ;;
+  esac
+  python3 "$ADAPTER" --pkg "$PKG" "$@"
+  rm -rf "$TMP"
+  exit 0
+}
+
+if [ "$AGENT" != "workbuddy" ]; then
+  trap 'rm -rf "${TMP:-}"' EXIT
+  cross_agent
+fi
 
 if [ "$CHECK" -eq 1 ]; then
   log "installation status"
@@ -213,7 +292,7 @@ if comp in ("all", "apps"):
     import os
     base = os.path.join(wb, "apps", "sec-arsenal")
     paths = [os.path.join(base, x) for x in os.listdir(base)] if os.path.isdir(base) else []
-json.dump({"version": "1.0.0", "workBuddyDir": wb, "source": src,
+json.dump({"version": "1.1.0", "workBuddyDir": wb, "source": src,
            "components": comp, "createdPaths": paths}, open(m, "w", encoding="utf-8"), indent=2)
 PY
 

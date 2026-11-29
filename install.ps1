@@ -1,25 +1,31 @@
 <#
 .SYNOPSIS
-    SecArsenal installer for WorkBuddy (Windows PowerShell 5.1+).
+    SecArsenal installer for WorkBuddy and other coding agents (Windows PowerShell 5.1+).
 
 .DESCRIPTION
-    Installs workflow skills, the vuln-hunter expert, and optionally the app
-    source trees. Sources: local checkout, local zip file, or GitHub release.
-    Every install is recorded in a manifest so it can be updated or removed.
+    Installs the portable SKILL.md library and the vuln-hunter expert into the
+    target agent. WorkBuddy uses its native layout; Claude Code, Codex CLI,
+    Gemini CLI, Cursor, GitHub Copilot, OpenCode and the ~/.agents open standard
+    get their own directories plus an entry file. Sources: local checkout,
+    local zip, or GitHub release. Every install is recorded in a manifest.
 
 .EXAMPLE
     .\install.ps1
-    Auto-detect: when this script sits next to skills/ and experts/, install
-    from the local folder; otherwise install from GitHub.
+    WorkBuddy auto-detect (local folder when skills/ and experts/ are adjacent).
 
 .EXAMPLE
-    .\install.ps1 -Source GitHub -Repo owner/repo -Components all
+    .\install.ps1 -Agent claude
+    Install into ~/.claude (skills + subagent + CLAUDE.md).
 
 .EXAMPLE
-    .\install.ps1 -CheckOnly
+    iex "& { $(irm https://raw.githubusercontent.com/mmyz123/sec-arsenal/main/install.ps1) } -Agent codex -Repo 'mmyz123/sec-arsenal'"
 
 .EXAMPLE
-    .\install.ps1 -Uninstall
+    .\install.ps1 -Agent auto
+    Detect which agent directories exist and use the first supported one.
+
+.EXAMPLE
+    .\install.ps1 -CheckOnly ; .\install.ps1 -Uninstall
 #>
 [CmdletBinding()]
 param(
@@ -33,6 +39,13 @@ param(
     [string]$ZipPath,
 
     [string]$WorkBuddyDir = "$env:USERPROFILE\.workbuddy",
+
+    [string]$AgentHome = "$env:USERPROFILE",
+
+    [ValidateSet('workbuddy', 'claude', 'codex', 'gemini', 'cursor', 'copilot', 'opencode', 'agents', 'auto')]
+    [string]$Agent = 'workbuddy',
+
+    [string]$Python,
 
     [ValidateSet('core', 'all', 'skills', 'expert', 'apps')]
     [string]$Components = 'core',
@@ -49,10 +62,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'   # PS 5.1 floods the console during Expand-Archive
+$ProgressPreference = 'SilentlyContinue'   # PS 5.1 floods the console during Expand-archive
 $ManifestPath = Join-Path $WorkBuddyDir 'sec-arsenal-install.json'
 $ExpertName = 'vuln-hunter'
-$InstallVersion = '1.0.0'
+$InstallVersion = '1.1.0'
+$AdapterRef = if ($Tag -eq 'latest') { 'main' } else { $Tag }
+$AdapterUrl = "https://raw.githubusercontent.com/$Repo/$AdapterRef/tools/adapt.py"
 
 function Log([string]$msg) { Write-Host "[SecArsenal] $msg" }
 function Ok([string]$msg) { Write-Host "[SecArsenal] OK  $msg" -ForegroundColor Green }
@@ -152,7 +167,9 @@ function Resolve-Package() {
         }
     }
 
-    Expand-Archive -Path $archive -DestinationPath $pkg -Force
+    # .NET extraction avoids PowerShell 5.1's Expand-Archive progress-bar flood.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $pkg)
     $root = Get-ChildItem -Path $pkg -Directory | Where-Object { Test-HasPackage $_.FullName } | Select-Object -First 1
     if (-not $root) { Fail 'package has no skills/ and experts/ at its root' }
     Log "source: $mode"
@@ -261,6 +278,72 @@ function Backup-Path([string]$path, $manifest) {
     Log "existing content backed up to $backupRoot"
 }
 
+function Test-PythonWorks([string]$exe) {
+    try {
+        & $exe -c "pass" 2>$null | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    } catch { return $false }
+}
+
+function Resolve-Python() {
+    if ($Python) { return $Python }
+    # Some Windows systems put a Microsoft Store redirector first on PATH: it
+    # prints a version but exits 9009 for real work. Probe each candidate.
+    $candidates = @()
+    foreach ($c in @('python', 'python3', 'py')) {
+        $found = Get-Command $c -ErrorAction SilentlyContinue
+        if ($found) { $candidates += $found.Source }
+    }
+    $candidates += @(
+        "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe",
+        "$env:LOCALAPPDATA\Python\bin\python.exe",
+        "$env:USERPROFILE\.workbuddy\binaries\python\versions\3.13.12\python.exe"
+    )
+    foreach ($exe in $candidates) {
+        if ($exe -and (Test-Path $exe) -and (Test-PythonWorks $exe)) { return $exe }
+    }
+    Fail 'Python is required for cross-agent install. Install Python 3 or pass -Python.'
+}
+
+function Get-Adapter() {
+    $local = Join-Path $PSScriptRoot 'tools\adapt.py'
+    if ($local -and (Test-Path $local)) { return $local }
+    if (-not $Repo) { Fail 'Need -Repo to download the adapter when running from URL.' }
+    $tmp = Join-Path $env:TEMP 'sec-arsenal-adapt.py'
+    try {
+        Invoke-WebRequest -Uri $AdapterUrl -OutFile $tmp -UseBasicParsing
+        return $tmp
+    } catch { Fail "could not download adapter from $AdapterUrl : $_" }
+}
+
+function Invoke-Adapter([string]$adapter, [string]$py, [string[]]$extra) {
+    $args = @($adapter) + $extra
+    & $py @args
+    if ($LASTEXITCODE -ne 0) { Fail "adapter exited with code $LASTEXITCODE" }
+}
+
+function Do-CrossAgent() {
+    $py = Resolve-Python
+    $adapter = Get-Adapter
+    $common = @('--agent', $Agent, '--home', $AgentHome, '--source', 'CrossAgent')
+    if ($NoRegister) { $common += '--no-register' }
+    if ($Components -eq 'all' -or $Components -eq 'apps') { $common += @('--components', $Components) }
+
+    if ($CheckOnly) { Invoke-Adapter $adapter $py (@('--check') + $common); return }
+    if ($Uninstall) { Invoke-Adapter $adapter $py (@('--uninstall') + $common); return }
+
+    $tempDir = $null
+    try {
+        $pkgRoot = Resolve-Package ([ref]$tempDir)
+        Invoke-Adapter $adapter $py (@('--pkg', $pkgRoot) + $common)
+    }
+    finally {
+        if ($tempDir -and (Test-Path $tempDir)) { Remove-Item -Path $tempDir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 function Do-Check() {
     Log 'installation status'
     $m = Get-Manifest
@@ -333,6 +416,8 @@ function Do-Uninstall() {
 }
 
 try {
+    if ($Agent -ne 'workbuddy') { Do-CrossAgent; exit 0 }
+
     if ($CheckOnly) { Do-Check; exit 0 }
     if ($Uninstall) { Do-Uninstall; exit 0 }
 
