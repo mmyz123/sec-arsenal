@@ -70,7 +70,7 @@ except Exception:
     data = {"name": "my-experts", "description": "my-experts marketplace (SecArsenal)", "plugins": []}
 plugins = [p for p in data.get("plugins", []) if p.get("name") != name]
 plugins.append({"name": name, "source": "./plugins/" + name,
-                "description": "SecArsenal vulnerability hunter", "version": "1.1.1"})
+                "description": "SecArsenal vulnerability hunter", "version": "1.1.2"})
 data["plugins"] = plugins
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
@@ -266,6 +266,10 @@ case "$COMPONENTS" in
   core|all|skills)
     mkdir -p "$SKILLS_DST"
     cp -R "$PKG/skills/." "$SKILLS_DST/"
+    if [ -f "$PKG/SKILLS.md" ]; then
+      cp "$PKG/SKILLS.md" "$SKILLS_DST/SKILLS.md"
+      ok "feature catalog: $SKILLS_DST/SKILLS.md"
+    fi
     ok "skills installed to $SKILLS_DST"
     ;;
 esac
@@ -301,16 +305,21 @@ case "$COMPONENTS" in
 esac
 
 python3 - "$MANIFEST" "$WB" "$SOURCE" "$COMPONENTS" "$PKG" <<'PY' 2>/dev/null || true
-import json, sys
+import json, os, sys
 m, wb, src, comp, pkg = sys.argv[1:]
 paths = []
+if comp in ("core", "all", "skills"):
+    catalog = os.path.join(wb, "skills", "SKILLS.md")
+    if os.path.isfile(catalog):
+        paths.append(catalog)
 if comp in ("all", "apps"):
-    import os
     base = os.path.join(wb, "apps", "sec-arsenal")
-    paths = [os.path.join(base, x) for x in os.listdir(base)] if os.path.isdir(base) else []
-json.dump({"version": "1.1.1", "workBuddyDir": wb, "source": src,
+    paths.extend([os.path.join(base, x) for x in os.listdir(base)] if os.path.isdir(base) else [])
+json.dump({"version": "1.1.2", "workBuddyDir": wb, "source": src,
            "components": comp, "createdPaths": paths}, open(m, "w", encoding="utf-8"), indent=2)
 PY
 
 ok "install complete. Restart WorkBuddy and select the '$EXPERT' expert."
+if [ -f "$SKILLS_DST/SKILLS.md" ]; then log "what can it do: $SKILLS_DST/SKILLS.md"; fi
+log 'try: "I have written authorization for example.com, run sec-workflow and show each step"'
 log "status check: ./install.sh --check"

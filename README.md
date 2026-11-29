@@ -4,6 +4,18 @@
 
 > **仅限授权测试。** 使用者必须持有目标书面授权。本套件的所有红线、限速、打码与门禁纪律都是为了让测试停在授权边界内；请勿用于未授权目标。作者不对误用承担责任。
 
+## 3 步上手
+
+1. **装**：Windows 双击 `安装.bat` 选目标 Agent（回车默认 WorkBuddy）；或执行下面的[一条命令](#方式-b--一条命令在线安装)。macOS / Linux 用 `install.sh`。
+2. **验**：`.\install.ps1 -CheckOnly`（macOS/Linux：`./install.sh --check`）应显示 88 个 skill 与专家均已就位。
+3. **用**：重启 Agent，把任务和授权范围直接说出来——
+
+   > 我持有对 `example.com` 的书面授权。按 sec-workflow 对该域名做一次无登录渗透测试：先列资产清单和假设，再逐条验证，把每一步过程可视化给我看。
+
+   Agent 会自己加载需要的 skill。也可以直接点名：「用 IDOR playbook 测这个接口」「切到安卓流分析这个 APK」「把结果按 sec-report 格式出报告」。
+
+装完想知道套件都能干什么 → 看 [SKILLS.md](SKILLS.md)（安装器也会把它复制到你的 skills 目录）。
+
 ## 包含什么
 
 | 目录 | 内容 |
@@ -15,6 +27,8 @@
 | `apps/SecDroid/` | 安卓动态测试底座源码（Python） |
 | `apps/SecBrowser/` | 浏览器自动化底座**源码**（C#/.NET，不含 CEF 二进制） |
 | `tools/` | 跨 Agent 适配核心 `adapt.py`、安装自检 `doctor.py`、发布打包 `pack.py`、发布门禁 `verify_release.py` |
+
+[SKILLS.md](SKILLS.md) 按使用阶段列出全部 88 个 skill 的「什么时候用」，是能力速查表。
 
 ## 支持的 Agent
 
@@ -34,9 +48,9 @@
 
 ## 安装
 
-### 方式 A · 双击安装（WorkBuddy，最简单）
+### 方式 A · 双击安装（最简单）
 
-下载仓库 ZIP 解压 → 双击 **`安装.bat`** → 重启 WorkBuddy → 专家中心选「漏洞测试专家」。不需要 GitHub、不需要网络。
+下载仓库 ZIP 解压 → 双击 **`安装.bat`** → 选择目标 Agent（直接回车 = WorkBuddy）→ 重启 Agent。不需要 GitHub、不需要网络。
 
 ### 方式 B · 一条命令在线安装
 
@@ -73,7 +87,7 @@ chmod +x install.sh && ./install.sh --agent codex       # macOS / Linux
 
 ### 安装器做了什么
 
-下载/读取发布包 → 可选 SHA256 校验 → 复制 skill 到目标 Agent 的目录 → 按目标格式转换专家提示词并写入入口文件（`CLAUDE.md` / `AGENTS.md` 等）→ 把 `<USERPROFILE>` 写回本机路径 → 写安装清单（供更新/卸载）。WorkBuddy 额外自动注册专家到专家中心。
+下载/读取发布包 → 可选 SHA256 校验 → 复制 skill 与 `SKILLS.md` 功能目录到目标 Agent 的目录 → 按目标格式转换专家提示词并写入入口文件（`CLAUDE.md` / `AGENTS.md` 等）→ 把 `<USERPROFILE>` 写回本机路径 → 写安装清单（供更新/卸载）。WorkBuddy 额外自动注册专家到专家中心。
 
 **不会**自动安装外部安全工具或浏览器二进制——见下节。
 
@@ -86,19 +100,22 @@ chmod +x install.sh && ./install.sh --agent codex       # macOS / Linux
 | 详细自检报告 | `python tools\doctor.py` | `python3 tools/doctor.py` |
 | 连 apps 源码一起装 | `.\install.ps1 -Components all` | `./install.sh --components all` |
 | 只装 skill / 只装专家 | `.\install.ps1 -Components skills` | `./install.sh --components expert` |
+| 升级到最新版 | `.\install.ps1 -Force -Repo 'mmyz123/sec-arsenal'` | `./install.sh --force --repo mmyz123/sec-arsenal` |
 | 覆盖重装 | `.\install.ps1 -Force` | `./install.sh --force` |
 | 卸载（只删本次新增，保留你自己的内容） | `.\install.ps1 -Uninstall` | `./install.sh --uninstall` |
 | 卸载其他 Agent 的安装 | `.\install.ps1 -Agent claude -Uninstall` | `./install.sh --agent codex --uninstall` |
+
+升级会先备份被覆盖的内容再安装新版；备份目录记录在卸载后仍保留。
 
 安装清单在 `~/.workbuddy/sec-arsenal-install.json`（WorkBuddy）或 `~/sec-arsenal-install.json`（其他 Agent），记录了本次安装新增的每个路径；卸载只删这些路径。WorkBuddy 覆盖前的内容会备份到 `~/.workbuddy/.sec-arsenal-backup-<时间>/`。
 
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.1.1
+python3 tools/pack.py --version 1.1.2
 ```
 
-产出 `dist/sec-arsenal-1.0.0.zip` 和 `dist/checksums.txt`，把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
+产出 `dist/sec-arsenal-1.1.2.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
 
 ## 外部依赖（需自备）
 
@@ -123,4 +140,4 @@ python3 tools/pack.py --version 1.1.1
 
 ## 合规
 
-发布前已做脱敏与许可审查，详见 `MANIFEST.md`、`AUDIT.md` 与 `SECURITY.md`。若在套件中发现残留的真实目标信息，请按 `SECURITY.md` 的方式报告。
+发布前已做脱敏与许可审查，详见 `MANIFEST.md`、`AUDIT.md`、`SECURITY.md` 与 `LICENSE`。若在套件中发现残留的真实目标信息，请按 `SECURITY.md` 的方式报告。

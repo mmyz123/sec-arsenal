@@ -65,7 +65,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # PS 5.1 floods the console during Expand-archive
 $ManifestPath = Join-Path $WorkBuddyDir 'sec-arsenal-install.json'
 $ExpertName = 'vuln-hunter'
-$InstallVersion = '1.1.1'
+$InstallVersion = '1.1.2'
 $AdapterRef = if ($Tag -eq 'latest') { 'main' } else { $Tag }
 $AdapterUrl = "https://raw.githubusercontent.com/$Repo/$AdapterRef/tools/adapt.py"
 
@@ -484,6 +484,13 @@ try {
             foreach ($d in Get-ChildItem $skillDst -Directory) {
                 if ($preSkills -notcontains $d.Name) { $manifest.createdPaths += $d.FullName }
             }
+            $catalogSrc = Join-Path $pkgRoot 'SKILLS.md'
+            if (Test-Path $catalogSrc) {
+                $catalogDst = Join-Path $skillDst 'SKILLS.md'
+                Copy-Item -Path $catalogSrc -Destination $catalogDst -Force
+                $manifest.createdPaths += $catalogDst
+                Ok "feature catalog: $catalogDst"
+            }
             Ok "skills installed to $skillDst"
         }
 
@@ -504,6 +511,9 @@ try {
 
         Save-Manifest $manifest
         Ok "install complete. Restart WorkBuddy and select the '$ExpertName' expert."
+        $catalogDst = Join-Path $skillDst 'SKILLS.md'
+        if (Test-Path $catalogDst) { Log "what can it do: $catalogDst" }
+        Log 'try: "I have written authorization for example.com, run sec-workflow and show each step"'
         Log 'status check: .\install.ps1 -CheckOnly'
         Log 'external binaries (SecBrowser CEF, adb/frida, CLI tools) are not installed - see README.md'
     }

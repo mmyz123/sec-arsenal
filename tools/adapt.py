@@ -12,7 +12,7 @@ import shutil
 import sys
 from datetime import datetime
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 EXPERT = "vuln-hunter"
 
 # rel paths are resolved against --home
@@ -231,6 +231,12 @@ def do_install(args):
             copy_tree(s, d, [], home=home)
             if name not in pre:
                 created.append(d)
+        catalog_src = os.path.join(args.pkg, "SKILLS.md")
+        if os.path.isfile(catalog_src):
+            catalog_dst = os.path.join(skills_dst, "SKILLS.md")
+            write_text(catalog_dst, read_text(catalog_src))
+            created.append(catalog_dst)
+            ok("feature catalog: " + catalog_dst)
         ok("skills installed to " + skills_dst)
 
     if args.components in ("core", "all", "expert"):
@@ -279,6 +285,7 @@ def do_install(args):
     write_text(mp, json.dumps(manifest, ensure_ascii=False, indent=2))
     ok("installed for " + layout["label"] + "; manifest " + mp)
     log("start a new agent session to pick up the skills")
+    log('try: "I have written authorization for example.com, run sec-workflow and show each step"')
 
 
 def register_workbuddy(home, expert_dir, pkg):
