@@ -95,7 +95,7 @@ chmod +x install.sh && ./install.sh --agent codex       # macOS / Linux
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.1.0
+python3 tools/pack.py --version 1.1.1
 ```
 
 产出 `dist/sec-arsenal-1.0.0.zip` 和 `dist/checksums.txt`，把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。

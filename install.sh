@@ -70,7 +70,7 @@ except Exception:
     data = {"name": "my-experts", "description": "my-experts marketplace (SecArsenal)", "plugins": []}
 plugins = [p for p in data.get("plugins", []) if p.get("name") != name]
 plugins.append({"name": name, "source": "./plugins/" + name,
-                "description": "SecArsenal vulnerability hunter", "version": "1.1.0"})
+                "description": "SecArsenal vulnerability hunter", "version": "1.1.1"})
 data["plugins"] = plugins
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
@@ -111,14 +111,7 @@ cross_agent() {
     fail "python3 is required for cross-agent install"
   fi
   SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-  if [ -f "$SCRIPT_DIR/tools/adapt.py" ]; then
-    ADAPTER="$SCRIPT_DIR/tools/adapt.py"
-  elif [ -n "$REPO" ]; then
-    ADAPTER="$(mktemp).py"
-    curl -fsSL "https://raw.githubusercontent.com/$REPO/main/tools/adapt.py" -o "$ADAPTER" || fail "could not download adapter"
-  else
-    fail "need --repo to download the adapter when piped from URL"
-  fi
+  ADAPTER=""
 
   set -- --agent "$AGENT" --home "$AGENT_HOME" --source CrossAgent
   [ "$NOREG" -eq 1 ] && set -- "$@" --no-register
@@ -127,11 +120,26 @@ cross_agent() {
     set -- "$@" --components "$COMPONENTS"
   fi
 
+  # For status/uninstall there is no package to unpack: fetch the adapter via
+  # api.github.com (raw.githubusercontent.com is often blocked).
+  get_adapter_remote() {
+    [ -n "$REPO" ] || fail "need --repo to download the adapter when piped from URL"
+    ADAPTER="$(mktemp).py"
+    if command -v base64 >/dev/null 2>&1 && [ -n "${SECARSENAL_TOKEN:-}" ]; then
+      curl -fsSL -H "Authorization: Bearer $SECARSENAL_TOKEN" \
+        "https://api.github.com/repos/$REPO/contents/tools/adapt.py" |
+        python3 -c "import json,sys,base64; sys.stdout.write(base64.b64decode(json.load(sys.stdin)['content']).decode())" > "$ADAPTER" 2>/dev/null && return
+    fi
+    curl -fsSL "https://raw.githubusercontent.com/$REPO/main/tools/adapt.py" -o "$ADAPTER" || fail "could not download adapter"
+  }
+
   if [ "$CHECK" -eq 1 ]; then
+    [ -n "$ADAPTER" ] || { [ -f "$SCRIPT_DIR/tools/adapt.py" ] && ADAPTER="$SCRIPT_DIR/tools/adapt.py" || get_adapter_remote; }
     python3 "$ADAPTER" --check "$@"
     exit 0
   fi
   if [ "$UNINSTALL" -eq 1 ]; then
+    [ -n "$ADAPTER" ] || { [ -f "$SCRIPT_DIR/tools/adapt.py" ] && ADAPTER="$SCRIPT_DIR/tools/adapt.py" || get_adapter_remote; }
     python3 "$ADAPTER" --uninstall "$@"
     exit 0
   fi
@@ -163,6 +171,14 @@ cross_agent() {
       [ -n "$PKG" ] && has_pkg "$PKG" || fail "archive has no skills/ and experts/ at root"
       ;;
   esac
+  # The release package ships tools/adapt.py, so no separate download needed.
+  if [ -f "$PKG/tools/adapt.py" ]; then
+    ADAPTER="$PKG/tools/adapt.py"
+  elif [ -f "$SCRIPT_DIR/tools/adapt.py" ]; then
+    ADAPTER="$SCRIPT_DIR/tools/adapt.py"
+  else
+    fail "package has no tools/adapt.py"
+  fi
   python3 "$ADAPTER" --pkg "$PKG" "$@"
   rm -rf "$TMP"
   exit 0
@@ -292,7 +308,7 @@ if comp in ("all", "apps"):
     import os
     base = os.path.join(wb, "apps", "sec-arsenal")
     paths = [os.path.join(base, x) for x in os.listdir(base)] if os.path.isdir(base) else []
-json.dump({"version": "1.1.0", "workBuddyDir": wb, "source": src,
+json.dump({"version": "1.1.1", "workBuddyDir": wb, "source": src,
            "components": comp, "createdPaths": paths}, open(m, "w", encoding="utf-8"), indent=2)
 PY
 

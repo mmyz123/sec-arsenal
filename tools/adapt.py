@@ -12,7 +12,7 @@ import shutil
 import sys
 from datetime import datetime
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 EXPERT = "vuln-hunter"
 
 # rel paths are resolved against --home

@@ -65,7 +65,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # PS 5.1 floods the console during Expand-archive
 $ManifestPath = Join-Path $WorkBuddyDir 'sec-arsenal-install.json'
 $ExpertName = 'vuln-hunter'
-$InstallVersion = '1.1.0'
+$InstallVersion = '1.1.1'
 $AdapterRef = if ($Tag -eq 'latest') { 'main' } else { $Tag }
 $AdapterUrl = "https://raw.githubusercontent.com/$Repo/$AdapterRef/tools/adapt.py"
 
@@ -307,15 +307,32 @@ function Resolve-Python() {
     Fail 'Python is required for cross-agent install. Install Python 3 or pass -Python.'
 }
 
-function Get-Adapter() {
+function Get-Adapter([string]$fromPackage) {
+    # Preference order: the release package we just downloaded (always version-
+    # matched and needs no extra network), then a local checkout, then API.
+    if ($fromPackage) {
+        $inPkg = Join-Path $fromPackage 'tools\adapt.py'
+        if (Test-Path $inPkg) { return $inPkg }
+    }
     $local = Join-Path $PSScriptRoot 'tools\adapt.py'
     if ($local -and (Test-Path $local)) { return $local }
     if (-not $Repo) { Fail 'Need -Repo to download the adapter when running from URL.' }
-    $tmp = Join-Path $env:TEMP 'sec-arsenal-adapt.py'
+
+    # raw.githubusercontent.com is often unreachable; api.github.com is more
+    # reliable and returns the file as base64.
+    $api = "https://api.github.com/repos/$Repo/contents/tools/adapt.py"
     try {
+        $resp = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'SecArsenal-Installer' }
+        $tmp = Join-Path $env:TEMP 'sec-arsenal-adapt.py'
+        [System.IO.File]::WriteAllBytes($tmp, [Convert]::FromBase64String(($resp.content -replace '\s', '')))
+        return $tmp
+    } catch { Warn "API adapter fetch failed, trying raw host: $_" }
+
+    try {
+        $tmp = Join-Path $env:TEMP 'sec-arsenal-adapt.py'
         Invoke-WebRequest -Uri $AdapterUrl -OutFile $tmp -UseBasicParsing
         return $tmp
-    } catch { Fail "could not download adapter from $AdapterUrl : $_" }
+    } catch { Fail "could not download adapter: $_" }
 }
 
 function Invoke-Adapter([string]$adapter, [string]$py, [string[]]$extra) {
@@ -326,17 +343,17 @@ function Invoke-Adapter([string]$adapter, [string]$py, [string[]]$extra) {
 
 function Do-CrossAgent() {
     $py = Resolve-Python
-    $adapter = Get-Adapter
     $common = @('--agent', $Agent, '--home', $AgentHome, '--source', 'CrossAgent')
     if ($NoRegister) { $common += '--no-register' }
     if ($Components -eq 'all' -or $Components -eq 'apps') { $common += @('--components', $Components) }
 
-    if ($CheckOnly) { Invoke-Adapter $adapter $py (@('--check') + $common); return }
-    if ($Uninstall) { Invoke-Adapter $adapter $py (@('--uninstall') + $common); return }
+    if ($CheckOnly) { Invoke-Adapter (Get-Adapter '') $py (@('--check') + $common); return }
+    if ($Uninstall) { Invoke-Adapter (Get-Adapter '') $py (@('--uninstall') + $common); return }
 
     $tempDir = $null
     try {
         $pkgRoot = Resolve-Package ([ref]$tempDir)
+        $adapter = Get-Adapter $pkgRoot
         Invoke-Adapter $adapter $py (@('--pkg', $pkgRoot) + $common)
     }
     finally {
