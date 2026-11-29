@@ -104,6 +104,16 @@ secars start secdroid  # 启动 SecDroid 服务
 secars uninstall       # 卸载（保留统一根目录）
 ```
 
+四个 app 在源码层也整合进统一 Python 包 `src/secars/`（公共能力抽到 `secars.core`，四个领域走门面，SecBrowser 走 JSON-RPC 桥接），原入口全部保留。`bin/secars-tool*`（Windows/macOS/Linux）是统一工具链 CLI：
+
+```bash
+secars-tool --version              # secars 1.3.0
+secars-tool recon --help           # reconbot 资产枚举
+secars-tool shot <script> [args]   # VulnShot 证据标注
+secars-tool droid --help           # SecDroid 安卓采集
+secars-tool browser status         # SecBrowser RPC 状态（需先启动）
+```
+
 ### 安装器做了什么
 
 下载/读取发布包 → 可选 SHA256 校验 → （unified）复制到统一根目录并在 Agent 目录建链接 / （classic）直接复制 → 按目标格式转换专家提示词并写入入口文件 → 把 `<USERPROFILE>` 写回本机路径 → 写安装清单。WorkBuddy 额外自动注册专家到专家中心。
@@ -131,10 +141,10 @@ secars uninstall       # 卸载（保留统一根目录）
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.2.0
+python3 tools/pack.py --version 1.3.0
 ```
 
-产出 `dist/sec-arsenal-1.2.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
+产出 `dist/sec-arsenal-1.3.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
 
 ## 外部依赖（需自备）
 

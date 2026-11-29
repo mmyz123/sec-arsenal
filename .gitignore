@@ -43,3 +43,9 @@ output/
 .vscode/
 .idea/
 *.swp
+
+# local refactor baselines (not distributed)
+.src-baseline-*/
+.src-baseline-path
+.src-api-baseline.json
+.src-skillcalls-baseline.txt

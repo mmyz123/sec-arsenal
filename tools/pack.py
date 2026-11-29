@@ -2,8 +2,8 @@
 """Build a release zip with checksums from the SecArsenal package.
 
 Usage:
-    python3 tools/pack.py                       # writes dist/sec-arsenal-1.2.0.zip
-    python3 tools/pack.py --version 1.2.0
+    python3 tools/pack.py                       # writes dist/sec-arsenal-1.3.0.zip
+    python3 tools/pack.py --version 1.3.0
     python3 tools/pack.py --out /path/to/dist
 """
 import argparse
@@ -25,7 +25,7 @@ MAX_BYTES = 2 * 1024 * 1024
 def main():
     ap = argparse.ArgumentParser(description="Package SecArsenal for release")
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
-    ap.add_argument("--version", default="1.2.0")
+    ap.add_argument("--version", default="1.3.0")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -38,13 +38,21 @@ def main():
     files = []
     skipped = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in EXCLUDE_DIRS and not d.startswith(".apps_old")]
+        dirnames[:] = [
+            d for d in dirnames
+            if d not in EXCLUDE_DIRS
+            and not d.startswith(".apps_old")
+            and not d.startswith(".src-baseline")
+        ]
         for f in filenames:
             p = Path(dirpath) / f
             rel = p.relative_to(root)
             if str(rel).startswith("dist" + os.sep):
                 continue
-            if p.suffix.lower().endswith(EXCLUDE_SUFFIXES) or ".bak-" in p.name:
+            # Local refactor baselines / hidden scratch files are never distributed.
+            if f.startswith(".src-") or ".bak-" in f:
+                skipped.append(str(rel)); continue
+            if p.suffix.lower().endswith(EXCLUDE_SUFFIXES):
                 skipped.append(str(rel)); continue
             try:
                 if p.stat().st_size > MAX_BYTES:

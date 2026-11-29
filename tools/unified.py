@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from adapt import LAYOUTS, EXPERT, adapt_expert, entry_content, read_text, write_text, VERSION  # noqa: E402
 
 ROOT_NAME = "sec-arsenal"
-ASSET_DIRS = ("skills", "experts", "apps", "tools")
+ASSET_DIRS = ("skills", "experts", "apps", "tools", "src")
 
 
 def default_root():
@@ -135,6 +135,25 @@ def write_cli(root):
         sh.chmod(0o755)
     except OSError:
         pass
+    # secars-tool: unified Python toolchain CLI (recon/shot/droid/browser).
+    # Kept separate from `secars` (layout manager) to avoid name collision.
+    pkg_cli = root / "src" / "secars" / "__main__.py"
+    if pkg_cli.is_file():
+        src_root = root / "src"
+        (bindir / "secars-tool.cmd").write_text(
+            '@echo off\r\nset "PYTHONPATH=%s;%%PYTHONPATH%%"\r\n"%s" -m secars %%*\r\n'
+            % (src_root, py), encoding="utf-8")
+        (bindir / "secars-tool.ps1").write_text(
+            '$env:PYTHONPATH = "%s" + [IO.Path]::PathSeparator + $env:PYTHONPATH\r\n'
+            '& "%s" -m secars @args\r\n' % (src_root, py), encoding="utf-8")
+        sh2 = bindir / "secars-tool"
+        sh2.write_text(
+            '#!/bin/sh\nPYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}" export PYTHONPATH\n'
+            'exec "%s" -m secars "$@"\n' % (src_root, py), encoding="utf-8")
+        try:
+            sh2.chmod(0o755)
+        except OSError:
+            pass
     ok("CLI wrappers in " + str(bindir))
 
 

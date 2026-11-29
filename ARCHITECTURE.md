@@ -42,6 +42,32 @@
 
 统一布局下这些源码都在 `~/sec-arsenal/apps/`，不需要分别找。外部二进制（SecBrowser CEF、adb、frida-server、MuMu）需自备，见 README「外部依赖」。
 
+## 源码层整合：secars 统一包
+
+四个 app 不只是放在一起，源码层也做了整合。`src/secars/` 是一套统一 Python 包：
+
+| 位置 | 作用 |
+|---|---|
+| `src/secars/core/` | 从四个项目抽出的公共基座：http（会话/重试）、ratelimit（限速/WAF 退避）、log（异步审计+轮转日志）、jsonio（BOM/全角容错）、severity（输出信封）、redact（PII 脱敏）、contract（报告/台账契约适配）、doctor（自检注册）、util（子进程/文件名/IP 工具） |
+| `src/secars/recon.py` | reconbot 领域门面（懒加载，原实现零改动） |
+| `src/secars/shot.py` | VulnShot 领域门面 |
+| `src/secars/droid.py` | SecDroid 领域门面（源码已从不完整状态补齐） |
+| `src/secars/bridge/browser.py` | SecBrowser 的 JSON-RPC HTTP 桥接（C# 无法 import，只能走 8890 端口） |
+
+**整合原则**：公共能力抽到 core 后，原模块保持原样不动，通过门面 re-export，因此原有 `python -m reconbot`、`vulnshot <script>`、`python start_server.py` 入口以及所有 skill 调用点全部不变。基线核对结果：1360 个函数/方法、183 个可加载模块、14 条 skill 调用点零丢失。
+
+统一工具链 CLI（`secars-tool`，与布局管理器 `secars` 分开）：
+
+```bash
+secars-tool --version              # secars 1.3.0
+secars-tool recon --help           # 资产枚举（reconbot）
+secars-tool shot <script> [args]   # 证据截图标注（VulnShot）
+secars-tool droid --help           # 安卓采集（SecDroid）
+secars-tool browser status         # SecBrowser RPC 状态（需先启动浏览器）
+```
+
+SecBrowser 边界红线不变：只能通过 `browser.*` 桥接走 JSON-RPC，不得用 requests/curl 手写替代浏览器操作——那样没有指纹证据，不能入台账。
+
 ## 调用链：从一句话到一个 finding
 
 1. 你说「对 example.com 做无登录测试」→ `vuln-hunter` 判定授权边界，画出第一张看板。
@@ -59,9 +85,11 @@
 ~/sec-arsenal/                  唯一真相源，升级只动这里
 ├── skills/                    88 个 SKILL.md + SKILLS.md
 ├── experts/vuln-hunter/       专家包
-├── apps/                      SecBrowser / SecDroid / VulnShot / reconbot
+├── apps/                      SecBrowser / SecDroid / VulnShot / reconbot（原实现）
+├── src/secars/                统一 Python 包（core 公共基座 + 四领域门面 + browser 桥接）
 ├── tools/                     unified.py / adapt.py / doctor.py / pack.py
-├── bin/secars*                统一 CLI
+├── bin/secars*                布局管理 CLI
+├── bin/secars-tool*           统一工具链 CLI（recon/shot/droid/browser）
 ├── config.json                安装配置与外部工具路径
 └── README.md / SKILLS.md / ARCHITECTURE.md / LICENSE ...
 
