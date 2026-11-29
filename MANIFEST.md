@@ -36,9 +36,9 @@
 
 | 组件 | 许可 |
 |---|---|
-| 本聚合仓库的编排、脚本与文档 | 见根目录 `LICENSE` |
-| reconbot | MIT（见其 LICENSE） |
-| 各 skill / playbook | 多数未显式声明许可；按原作者权利保留，本仓库仅做聚合与脱敏 |
+| 本聚合仓库的编排、脚本与文档 | MIT（见根目录 `LICENSE`，适用范围以该文件为准） |
+| reconbot | MIT（见 `apps/reconbot/LICENSE`） |
+| 各 skill / playbook | 多数未显式声明许可；按原作者权利保留，本仓库仅做聚合与脱敏，不因聚合重新授权 |
 | SecBrowser / SecDroid / VulnShot | 源码随附，构建产物与第三方依赖不在本仓库 |
 
 若某组件的权利人要求下架，请通过 `SECURITY.md` 的联系方式提出，将立即移除。
