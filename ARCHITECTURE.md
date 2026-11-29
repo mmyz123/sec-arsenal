@@ -48,18 +48,18 @@
 
 | 位置 | 作用 |
 |---|---|
-| `src/secars/core/` | 从四个项目抽出的公共基座：http（会话/重试）、ratelimit（限速/WAF 退避）、log（异步审计+轮转日志）、jsonio（BOM/全角容错）、severity（输出信封）、redact（PII 脱敏）、contract（报告/台账契约适配）、doctor（自检注册）、util（子进程/文件名/IP 工具） |
-| `src/secars/recon.py` | reconbot 领域门面（懒加载，原实现零改动） |
+| `src/secars/core/` | 公共基座，**唯一权威实现**：http（会话/重试）、ratelimit（限速/WAF 退避）、audit（异步审计）、log（通用日志）、vulnshot_log（轮转日志，保留原签名与 var/ 位置）、jsonio（BOM/全角容错）、severity（输出信封）、redact（PII 脱敏）、contract（报告/台账契约适配）、doctor（自检注册）、util（子进程/文件名/IP 工具）。不 import 任何具体项目 |
+| `src/secars/recon.py` | reconbot 领域门面（懒加载，领域实现仍在 apps/） |
 | `src/secars/shot.py` | VulnShot 领域门面 |
 | `src/secars/droid.py` | SecDroid 领域门面（源码已从不完整状态补齐） |
 | `src/secars/bridge/browser.py` | SecBrowser 的 JSON-RPC HTTP 桥接（C# 无法 import，只能走 8890 端口） |
 
-**整合原则**：公共能力抽到 core 后，原模块保持原样不动，通过门面 re-export，因此原有 `python -m reconbot`、`vulnshot <script>`、`python start_server.py` 入口以及所有 skill 调用点全部不变。基线核对结果：1360 个函数/方法、183 个可加载模块、14 条 skill 调用点零丢失。
+**整合原则**：八处重复的公共实现（reconbot 的 http/rate_limiter/audit/util、VulnShot 的 jsonio/severity/redact/infra.log）已改为薄兼容层，全部转发到 `secars.core`；三个包的 `__init__.py` 会自动把 `src/` 加入搜索路径，源码树独立运行也能解析。领域专属代码（如 reconbot 报告生成，依赖其 config/constants）保留在 `apps/`，不强行抽入 core。原有 `python -m reconbot`、`vulnshot <script>`、`python start_server.py` 入口以及所有 skill 调用点不变；8 个兼容层共 51 个 API 符号逐一核对零丢失。
 
 统一工具链 CLI（`secars-tool`，与布局管理器 `secars` 分开）：
 
 ```bash
-secars-tool --version              # secars 1.3.0
+secars-tool --version              # secars 1.4.0
 secars-tool recon --help           # 资产枚举（reconbot）
 secars-tool shot <script> [args]   # 证据截图标注（VulnShot）
 secars-tool droid --help           # 安卓采集（SecDroid）

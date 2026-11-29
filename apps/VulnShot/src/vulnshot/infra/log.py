@@ -1,37 +1,20 @@
-"""Central logging (plan §2.8): one RotatingFileHandler under VAR, console at WARN+.
+"""VulnShot logger (moved to secars.core.vulnshot_log).
 
-Scripts keep their stdout/stderr JSON contract; this logger is for internal
-diagnostics that are safe to rotate away.
+Thin compatibility shim: the authoritative implementation lives in
+`secars.core.vulnshot_log`. All original symbols stay importable from this path.
 """
-from __future__ import annotations
+from secars.core import vulnshot_log as _impl
+from vulnshot.infra.paths import VAR as _VAR  # preserve original var/ location
 
-import logging
-import logging.handlers
-import os
-
-from vulnshot.infra.paths import VAR
-
-_configured = False
+_impl.VAR = _VAR
+from secars.core.vulnshot_log import *  # noqa: F401,F403,E402
 
 
-def get_logger(name: str) -> logging.Logger:
-    global _configured
-    root = logging.getLogger("vulnshot")
-    if not _configured:
-        try:
-            os.makedirs(VAR, exist_ok=True)
-            fh = logging.handlers.RotatingFileHandler(
-                os.path.join(VAR, "vulnshot.log"),
-                maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8")
-            fh.setFormatter(logging.Formatter(
-                "%(asctime)s %(name)s %(levelname)s %(message)s"))
-            root.addHandler(fh)
-            ch = logging.StreamHandler()
-            ch.setLevel(logging.WARNING)
-            ch.setFormatter(logging.Formatter("[%(levelname)s] %(name)s: %(message)s"))
-            root.addHandler(ch)
-            root.setLevel(logging.INFO)
-            _configured = True
-        except OSError:
-            _configured = True  # never let logging setup break a CLI run
-    return logging.getLogger(name if name.startswith("vulnshot.") else "vulnshot." + name)
+def __getattr__(name: str):
+    """Forward private/legacy attributes to the shared implementation."""
+    return getattr(_impl, name)
+
+
+__all__ = getattr(_impl, "__all__", None) or [
+    n for n in dir(_impl) if not n.startswith("_")
+]

@@ -70,7 +70,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # PS 5.1 floods the console during Expand-archive
 $ManifestPath = Join-Path $WorkBuddyDir 'sec-arsenal-install.json'
 $ExpertName = 'vuln-hunter'
-$InstallVersion = '1.3.0'
+$InstallVersion = '1.4.0'
 $AdapterRef = if ($Tag -eq 'latest') { 'main' } else { $Tag }
 $AdapterUrl = "https://raw.githubusercontent.com/$Repo/$AdapterRef/tools/adapt.py"
 

@@ -10,5 +10,5 @@ Shared capabilities live in secars.core; domains keep only specialized logic.
 """
 from secars import core
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 __all__ = ["core", "recon", "shot", "droid", "browser", "__version__"]

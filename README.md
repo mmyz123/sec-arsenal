@@ -104,10 +104,10 @@ secars start secdroid  # 启动 SecDroid 服务
 secars uninstall       # 卸载（保留统一根目录）
 ```
 
-四个 app 在源码层也整合进统一 Python 包 `src/secars/`（公共能力抽到 `secars.core`，四个领域走门面，SecBrowser 走 JSON-RPC 桥接），原入口全部保留。`bin/secars-tool*`（Windows/macOS/Linux）是统一工具链 CLI：
+四个 app 在源码层也整合进统一 Python 包 `src/secars/`：重复的公共实现（HTTP、限速、审计/日志、JSON、脱敏、工具函数）已收敛到 `secars.core` 单一权威实现，原路径保留为薄兼容层；领域代码走门面，SecBrowser 走 JSON-RPC 桥接。所有原入口与 skill 调用点不变。`bin/secars-tool*`（Windows/macOS/Linux）是统一工具链 CLI：
 
 ```bash
-secars-tool --version              # secars 1.3.0
+secars-tool --version              # secars 1.4.0
 secars-tool recon --help           # reconbot 资产枚举
 secars-tool shot <script> [args]   # VulnShot 证据标注
 secars-tool droid --help           # SecDroid 安卓采集
@@ -141,10 +141,10 @@ secars-tool browser status         # SecBrowser RPC 状态（需先启动）
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.3.0
+python3 tools/pack.py --version 1.4.0
 ```
 
-产出 `dist/sec-arsenal-1.3.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
+产出 `dist/sec-arsenal-1.4.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
 
 ## 外部依赖（需自备）
 
