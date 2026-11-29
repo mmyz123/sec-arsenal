@@ -6,15 +6,15 @@
 
 ## 3 步上手
 
-1. **装**：Windows 双击 `安装.bat` 选目标 Agent（回车默认 WorkBuddy）；或执行下面的[一条命令](#方式-b--一条命令在线安装)。macOS / Linux 用 `install.sh`。
-2. **验**：`.\install.ps1 -CheckOnly`（macOS/Linux：`./install.sh --check`）应显示 88 个 skill 与专家均已就位。
+1. **装**：Windows 双击 `安装.bat` 选目标 Agent（回车默认 WorkBuddy）；或执行下面的[一条命令](#方式-b--一条命令在线安装)。macOS / Linux 用 `install.sh`。默认用**统一布局**：所有组件装进一个 `~/sec-arsenal/`，Agent 目录只放链接。
+2. **验**：`secars status` 显示统一根目录与组件状态（macOS/Linux 先把 `~/sec-arsenal/bin` 加进 PATH）；`secars check` 跑详细自检。
 3. **用**：重启 Agent，把任务和授权范围直接说出来——
 
    > 我持有对 `example.com` 的书面授权。按 sec-workflow 对该域名做一次无登录渗透测试：先列资产清单和假设，再逐条验证，把每一步过程可视化给我看。
 
    Agent 会自己加载需要的 skill。也可以直接点名：「用 IDOR playbook 测这个接口」「切到安卓流分析这个 APK」「把结果按 sec-report 格式出报告」。
 
-装完想知道套件都能干什么 → 看 [SKILLS.md](SKILLS.md)（安装器也会把它复制到你的 skills 目录）。
+装完想知道套件都能干什么 → 看 [SKILLS.md](SKILLS.md)；想搞清 skill / 专家 / 四个 app 之间怎么串 → 看 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ## 包含什么
 
@@ -85,9 +85,28 @@ chmod +x install.sh && ./install.sh --agent codex       # macOS / Linux
 
 跨 Agent 安装需要先有 Python 3；安装器会探测可用的解释器（并跳过 Microsoft Store 的重定向占位符）。
 
+### 两种布局
+
+| 布局 | 命令 | 产物 |
+|---|---|---|
+| **unified**（默认） | 默认，或 `-Layout unified` / `--layout unified` | 所有资产进 `~/sec-arsenal/`（skills/experts/apps/tools/docs），Agent 目录放 junction 链接指向它，附 `secars` 统一入口 |
+| classic | `-Layout classic` / `--layout classic` | 传统形态：skill 复制进 Agent 目录、专家进插件目录、各自独立 |
+
+统一布局下，升级只改 `~/sec-arsenal/` 一份，所有 Agent 立即同步；卸载 `secars uninstall` 只删链接，不动统一根目录（加 `--purge` 才删）；`secars status` 一眼看到所有组件位置与状态。
+
+`~/sec-arsenal/bin/` 下的 `secars.cmd` / `secars.ps1`（Windows）、`secars`（macOS/Linux）是统一入口，加入 PATH 后即可在任意目录运行：
+
+```bash
+secars status          # 组件位置、版本、链接状态
+secars check           # 详细自检
+secars list [关键词]   # 功能目录，可搜索
+secars start secdroid  # 启动 SecDroid 服务
+secars uninstall       # 卸载（保留统一根目录）
+```
+
 ### 安装器做了什么
 
-下载/读取发布包 → 可选 SHA256 校验 → 复制 skill 与 `SKILLS.md` 功能目录到目标 Agent 的目录 → 按目标格式转换专家提示词并写入入口文件（`CLAUDE.md` / `AGENTS.md` 等）→ 把 `<USERPROFILE>` 写回本机路径 → 写安装清单（供更新/卸载）。WorkBuddy 额外自动注册专家到专家中心。
+下载/读取发布包 → 可选 SHA256 校验 → （unified）复制到统一根目录并在 Agent 目录建链接 / （classic）直接复制 → 按目标格式转换专家提示词并写入入口文件 → 把 `<USERPROFILE>` 写回本机路径 → 写安装清单。WorkBuddy 额外自动注册专家到专家中心。
 
 **不会**自动安装外部安全工具或浏览器二进制——见下节。
 
@@ -112,10 +131,10 @@ chmod +x install.sh && ./install.sh --agent codex       # macOS / Linux
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.1.2
+python3 tools/pack.py --version 1.2.0
 ```
 
-产出 `dist/sec-arsenal-1.1.2.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
+产出 `dist/sec-arsenal-1.2.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
 
 ## 外部依赖（需自备）
 

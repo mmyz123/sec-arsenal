@@ -23,6 +23,8 @@ UNINSTALL=0
 DEPS=0
 FORCE=0
 NOREG=0
+LAYOUT="unified"
+UNIFIED_ROOT="${SECARSENAL_ROOT:-$HOME/sec-arsenal}"
 
 log()  { printf '[SecArsenal] %s\n' "$1"; }
 ok()   { printf '[SecArsenal] OK  %s\n' "$1"; }
@@ -39,6 +41,8 @@ while [ "$#" -gt 0 ]; do
     --home)    AGENT_HOME="$2"; shift 2 ;;
     --workbuddy-dir) WB="$2"; shift 2 ;;
     --deps)    DEPS=1; shift ;;
+    --layout)  LAYOUT="$2"; shift 2 ;;
+    --root)    UNIFIED_ROOT="$2"; shift 2 ;;
     --force)   FORCE=1; shift ;;
     --no-register) NOREG=1; shift ;;
     --check)   CHECK=1; shift ;;
@@ -70,7 +74,7 @@ except Exception:
     data = {"name": "my-experts", "description": "my-experts marketplace (SecArsenal)", "plugins": []}
 plugins = [p for p in data.get("plugins", []) if p.get("name") != name]
 plugins.append({"name": name, "source": "./plugins/" + name,
-                "description": "SecArsenal vulnerability hunter", "version": "1.1.2"})
+                "description": "SecArsenal vulnerability hunter", "version": "1.2.0"})
 data["plugins"] = plugins
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
@@ -261,6 +265,19 @@ case "$SOURCE" in
   *) fail "unknown source: $SOURCE" ;;
 esac
 
+if [ "$LAYOUT" = "unified" ]; then
+  PY="$(command -v python3 || command -v python)"
+  [ -n "$PY" ] || fail "Python 3 is required for the unified layout"
+  UA="$PKG/tools/unified.py"
+  [ -f "$UA" ] || UA="$SCRIPT_DIR/tools/unified.py"
+  [ -f "$UA" ] || fail "unified.py not found in package or checkout"
+  "$PY" "$UA" --root "$UNIFIED_ROOT" install --pkg "$PKG" --agent "$AGENT" --home "$AGENT_HOME"
+  ok "unified root: $UNIFIED_ROOT"
+  log "CLI: $UNIFIED_ROOT/bin/secars  (add to PATH)"
+  log "next: secars status | secars check | secars list"
+  exit 0
+fi
+
 mkdir -p "$WB"
 case "$COMPONENTS" in
   core|all|skills)
@@ -315,7 +332,7 @@ if comp in ("core", "all", "skills"):
 if comp in ("all", "apps"):
     base = os.path.join(wb, "apps", "sec-arsenal")
     paths.extend([os.path.join(base, x) for x in os.listdir(base)] if os.path.isdir(base) else [])
-json.dump({"version": "1.1.2", "workBuddyDir": wb, "source": src,
+json.dump({"version": "1.2.0", "workBuddyDir": wb, "source": src,
            "components": comp, "createdPaths": paths}, open(m, "w", encoding="utf-8"), indent=2)
 PY
 

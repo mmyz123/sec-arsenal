@@ -58,14 +58,19 @@ param(
 
     [switch]$Uninstall,
 
-    [switch]$Force
+    [switch]$Force,
+
+    [ValidateSet('classic', 'unified')]
+    [string]$Layout = 'unified',
+
+    [string]$UnifiedRoot = "$env:USERPROFILE\sec-arsenal"
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # PS 5.1 floods the console during Expand-archive
 $ManifestPath = Join-Path $WorkBuddyDir 'sec-arsenal-install.json'
 $ExpertName = 'vuln-hunter'
-$InstallVersion = '1.1.2'
+$InstallVersion = '1.2.0'
 $AdapterRef = if ($Tag -eq 'latest') { 'main' } else { $Tag }
 $AdapterUrl = "https://raw.githubusercontent.com/$Repo/$AdapterRef/tools/adapt.py"
 
@@ -433,6 +438,28 @@ function Do-Uninstall() {
 }
 
 try {
+    function Invoke-Unified() {
+        $py = Resolve-Python
+        $pkgRoot = Resolve-Package ([ref]$tempDir)
+        $ua = Join-Path $pkgRoot 'tools\unified.py'
+        if (-not (Test-Path $ua)) { $ua = Join-Path $PSScriptRoot 'tools\unified.py' }
+        if (-not (Test-Path $ua)) { Fail 'unified.py not found in package or local checkout' }
+        $uaArgs = @($ua, '--root', $UnifiedRoot, 'install', '--pkg', $pkgRoot, '--agent', $Agent, '--home', $AgentHome)
+        & $py $uaArgs
+        if ($LASTEXITCODE -ne 0) { Fail "unified layout failed with code $LASTEXITCODE" }
+        $binDir = Join-Path $UnifiedRoot 'bin'
+        Log "unified root: $UnifiedRoot"
+        Log "CLI: $binDir\secars.cmd  (add to PATH to use 'secars' anywhere)"
+        Log 'next: secars status | secars check | secars list'
+    }
+
+    if ($Layout -eq 'unified' -and -not $CheckOnly -and -not $Uninstall) {
+        $tempDir = $null
+        try { Invoke-Unified }
+        finally { if ($tempDir -and (Test-Path $tempDir)) { Remove-Item -Path $tempDir -Recurse -Force -ErrorAction SilentlyContinue } }
+        exit 0
+    }
+
     if ($Agent -ne 'workbuddy') { Do-CrossAgent; exit 0 }
 
     if ($CheckOnly) { Do-Check; exit 0 }
