@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>bench</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\SecBrowser\Core\Constants.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\RegexCache.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Agent\FingerRules.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Agent\Codec.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Packets\PacketModel.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Packets\HarConverter.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Packets\PacketStore.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Replay\ReplayEngine.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\WsProxy\MiniWsServer.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Intercept\InterceptController.cs" />
+    <Compile Include="..\..\src\SecBrowser\Core\Sources\SiteSourceStore.cs" />
+  </ItemGroup>
+</Project>

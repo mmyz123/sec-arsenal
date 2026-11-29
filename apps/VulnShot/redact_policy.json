@@ -1,0 +1,21 @@
+{
+  "schema": "1.0",
+  "description": "VulnShot PII Redaction Policy",
+  "rules": [
+    {"type": "ipv4", "pattern": "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b", "action": "mosaic", "severity": "high"},
+    {"type": "ipv6", "pattern": "([0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}", "action": "mosaic", "severity": "high"},
+    {"type": "email", "pattern": "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}", "action": "blur", "severity": "high"},
+    {"type": "phone", "pattern": "1[3-9]\\d{9}", "action": "mosaic", "severity": "high"},
+    {"type": "id_card", "pattern": "\\b[1-9]\\d{5}(19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])\\d{3}[\\dXx]\\b", "action": "mosaic", "severity": "high"},
+    {"type": "bank_card", "pattern": "\\b[1-9]\\d{15,18}\\b", "action": "mosaic", "severity": "medium"},
+    {"type": "jwt", "pattern": "eyJ[A-Za-z0-9_-]+\\.eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+", "action": "blur", "severity": "medium"},
+    {"type": "bearer_token", "pattern": "Bearer\\s+[A-Za-z0-9._\\-]{20,}", "action": "blur", "severity": "medium"},
+    {"type": "api_key", "pattern": "(?:api[_-]?key|apikey)[=:\\s]*['\"]?[A-Za-z0-9._\\-]{16,}['\"]?", "action": "blur", "severity": "medium"},
+    {"type": "password_field", "pattern": "(?:password|passwd|pwd)[=:\\s]*['\"]?[^\"]{4,}['\"]?", "action": "blur", "severity": "high"},
+    {"type": "mac_addr", "pattern": "([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}", "action": "mosaic", "severity": "low"}
+  ],
+  "exceptions": [
+    "127.0.0.1", "0.0.0.0", "localhost",
+    "example.com", "test.com", "demo.com"
+  ]
+}

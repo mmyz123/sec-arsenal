@@ -1,0 +1,45 @@
+# runtime / build artifacts
+__pycache__/
+*.pyc
+*.pyo
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.probe_cache/
+bin/
+obj/
+publish/
+dist/
+build/
+*.dll
+*.exe
+*.pdb
+*.so
+*.bin
+*.nupkg
+*.zip
+*.7z
+
+# local state and secrets
+.env
+*.key
+*.pem
+*_secret*
+token*
+credential*
+
+# test ledgers and evidence (never commit)
+findings.md
+ledger.json
+coverage.md
+执行轨迹.md
+逻辑漏洞预判.md
+evidence_*.json
+evidence_*.txt
+results/
+output/
+
+# editor
+.vscode/
+.idea/
+*.swp

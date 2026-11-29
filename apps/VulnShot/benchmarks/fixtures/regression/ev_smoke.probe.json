@@ -1,0 +1,68 @@
+{
+  "width": 1920,
+  "height": 885,
+  "lines": [
+    {
+      "n": 1,
+      "y": [
+        4,
+        768
+      ],
+      "x": [
+        30,
+        1920
+      ],
+      "text": "",
+      "role": "other"
+    },
+    {
+      "n": 2,
+      "y": [
+        782,
+        801
+      ],
+      "x": [
+        31,
+        147
+      ],
+      "text": "",
+      "role": "output"
+    },
+    {
+      "n": 3,
+      "y": [
+        812,
+        869
+      ],
+      "x": [
+        33,
+        1559
+      ],
+      "text": "",
+      "role": "output"
+    },
+    {
+      "n": 4,
+      "y": [
+        875,
+        885
+      ],
+      "x": [
+        3,
+        1918
+      ],
+      "text": "",
+      "role": "other"
+    }
+  ],
+  "bg": "#ffffff",
+  "fg": "#333333",
+  "heuristic_suspect": true,
+  "heuristic_hint": "Line height exceeds 50%% of canvas, possible line-split failure. Use --ocr for terminal screenshots.",
+  "role_mode": "heuristic",
+  "source_hash": "9f78a13037b728b0a38c8cc99497abf89b9f1e1441031e538eab46f22a052eea",
+  "source_size": [
+    1920,
+    885
+  ]
+}

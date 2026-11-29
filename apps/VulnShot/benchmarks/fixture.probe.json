@@ -1,0 +1,55 @@
+{
+  "width": 1280,
+  "height": 720,
+  "lines": [
+    {
+      "n": 1,
+      "y": [
+        62,
+        72
+      ],
+      "x": [
+        60,
+        210
+      ],
+      "text": "",
+      "role": "output"
+    },
+    {
+      "n": 2,
+      "y": [
+        142,
+        152
+      ],
+      "x": [
+        61,
+        174
+      ],
+      "text": "",
+      "role": "output"
+    },
+    {
+      "n": 3,
+      "y": [
+        222,
+        232
+      ],
+      "x": [
+        61,
+        173
+      ],
+      "text": "",
+      "role": "output"
+    }
+  ],
+  "bg": "#ffffff",
+  "fg": "#0f0f0f",
+  "heuristic_suspect": true,
+  "heuristic_hint": "Suspected text block merged into few lines (3 lines). Use --ocr for terminal screenshots.",
+  "role_mode": "heuristic",
+  "source_hash": "5e01f709181a89da281661eeefd9f390a6426603a21e71aa7ccb98045990eae7",
+  "source_size": [
+    1280,
+    720
+  ]
+}

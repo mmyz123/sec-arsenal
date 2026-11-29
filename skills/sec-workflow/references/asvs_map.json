@@ -1,0 +1,148 @@
+{
+  "_desc": "playbooks 的键**必须等于真实 skill 目录名**（真相源：`~/.workbuddy/skills/`）——该表只回答「某 playbook 覆盖哪些章/类目」，键不是能力名、不是文档名、不是别名。写能力名会导致台账按真实名记账时被报 unmapped、覆盖率恒低。",
+  "_source": "OWASP Application Security Verification Standard 4.0.3 章节划分",
+  "blackbox_na": {
+    "_desc": "黑盒外部测试下**结构性不可覆盖**的章（需源码/设计文档/构建产物审计才能判）。它们零覆盖不算沉默缺口——但也不从清单里消失，`S31` 的 PASS 行会列出「已豁免」章数，避免「没提」被读成「都覆盖了」。",
+    "chapters": [
+      "V1",
+      "V6",
+      "V10"
+    ]
+  },
+  "chapters": {
+    "V1": "架构、设计与威胁建模",
+    "V2": "认证",
+    "V3": "会话管理",
+    "V4": "访问控制",
+    "V5": "验证、净化与编码（注入类）",
+    "V6": "存储加密",
+    "V7": "错误处理与日志",
+    "V8": "数据保护",
+    "V9": "通信",
+    "V10": "恶意代码",
+    "V11": "业务逻辑",
+    "V12": "文件与资源",
+    "V13": "API 与 Web 服务",
+    "V14": "配置"
+  },
+  "playbooks": {
+    "api-authorization-and-bola": [
+      "V4",
+      "V13"
+    ],
+    "authbypass-authentication-flaws": [
+      "V2",
+      "V3"
+    ],
+    "business-logic-vulnerabilities": [
+      "V11"
+    ],
+    "business-risk-control-bypass": [
+      "V2",
+      "V11"
+    ],
+    "clickjacking": [
+      "V14"
+    ],
+    "cmdi-command-injection": [
+      "V5"
+    ],
+    "cookie-attributes": [
+      "V3"
+    ],
+    "cors-cross-origin-misconfiguration": [
+      "V14"
+    ],
+    "crlf-injection": [
+      "V5",
+      "V7"
+    ],
+    "csrf-cross-site-request-forgery": [
+      "V4"
+    ],
+    "deserialization-insecure": [
+      "V5"
+    ],
+    "file-access-vuln": [
+      "V12"
+    ],
+    "graphql-and-hidden-parameters": [
+      "V13"
+    ],
+    "idor-broken-object-authorization": [
+      "V4"
+    ],
+    "insecure-source-code-management": [
+      "V14"
+    ],
+    "jwt-oauth-token-attacks": [
+      "V3"
+    ],
+    "non-web-targets-methodology": [
+      "V14"
+    ],
+    "nosql-injection": [
+      "V5"
+    ],
+    "oauth-oidc-misconfiguration": [
+      "V2"
+    ],
+    "open-redirect": [
+      "V5"
+    ],
+    "privacy-pii-disclosure": [
+      "V8"
+    ],
+    "race-condition": [
+      "V11"
+    ],
+    "request-smuggling": [
+      "V13"
+    ],
+    "saml-sso-assertion-attacks": [
+      "V2"
+    ],
+    "security-headers": [
+      "V9",
+      "V14"
+    ],
+    "spa-readonly-recon": [
+      "V14"
+    ],
+    "sqli-sql-injection": [
+      "V5"
+    ],
+    "ssrf-server-side-request-forgery": [
+      "V12"
+    ],
+    "ssti-server-side-template-injection": [
+      "V5"
+    ],
+    "upload-insecure-files": [
+      "V12"
+    ],
+    "web-cache-deception": [
+      "V14"
+    ],
+    "websocket-security": [
+      "V13"
+    ],
+    "xss-cross-site-scripting": [
+      "V5"
+    ],
+    "xxe-xml-external-entity": [
+      "V5"
+    ]
+  },
+  "uncovered": {
+    "_desc": "以下能力**没有对应 playbook**（无 skill 可加载）。刻意不从映射里删除——删掉就成了「没人提」，会被读成「已覆盖」。S31/S32 会把它们作为「需人工归类」列出，类台账里出现这些名字时按 _desc 指的方向归类。",
+    "items": {
+      "host-header-injection": [
+        "V14"
+      ],
+      "ldap-injection": [
+        "V5"
+      ]
+    }
+  }
+}

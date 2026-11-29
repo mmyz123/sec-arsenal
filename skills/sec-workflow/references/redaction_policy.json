@@ -1,0 +1,54 @@
+{
+  "_desc": "C22 客户资产脱敏守卫的输入，写入端（harvest_cp5）与校验端共用 scripts/redaction.py 这一份实现。client_root_domains 只存**根域**（不含子域/路径），用于识别已沉淀进 skill 的客户资产名；命中即 FAIL。清单必须**从台账授权范围反推**，不能靠记忆列——漏一个根域，它的子域就既不会被写入端脱敏、也不会被校验端判 FAIL。allowed_public_domains 是文档里合法引用的公开站点（厂商文档/schema URI），命中静默通过。negative_examples 是「越界域名长什么样」的教学反例，必须保留——`corp.example.com.evil.com` 的尾缀是 evil.com 而不是客户域，结构上也不会被误判。",
+  "client_root_domains": [
+    "corp.example.com",
+    "corp.example.com",
+    "corp2.example.com",
+    "partner.example.com"
+  ],
+  "allowed_public_domains": [
+    "owasp.org",
+    "schemastore.org",
+    "github.com",
+    "githubusercontent.com",
+    "docker.com",
+    "docker.io",
+    "golang.org",
+    "python.org",
+    "sqlmap.org",
+    "portswigger.net",
+    "mitre.org",
+    "nist.gov",
+    "example.com",
+    "example.org",
+    "example.net",
+    "example.test"
+  ],
+  "negative_examples": [
+    "evil.com",
+    "notcorp.example.com",
+    "attacker.com"
+  ],
+  "reserved_suffix_ok": [
+    ".example.com",
+    ".example.org",
+    ".example.net",
+    ".example.test",
+    ".test",
+    ".invalid",
+    ".localhost"
+  ],
+  "scan_targets": [
+    "SKILL.md",
+    "references/*.md",
+    "references/*.json",
+    "scripts/*.py"
+  ],
+  "rules": [
+    "只有**带子域**的客户域（`x.corp.example.com`）判 FAIL；根域单独出现（`corp.example.com`）不判——它常作为「尾缀不算授权」的反例出现在注释里",
+    "`<sub>.corp.example.com` / `{host}.corp.example.com` 这类占位符形态**不判**（标签必须是 [a-z0-9-]+，`<` 与 `{` 天然不匹配）",
+    "`example.*`、私网段、127.0.0.1 静默通过",
+    "未知公网域名 → WARN（不 FAIL）——新客户首次沉淀时给出提示，由人工判断是不是正常文档引用",
+    "清单来源是**台账授权范围反推的根域集合**，不是记忆：新授权范围出现时先补本表；`harvest_cp5.py` 每次运行会把「策略表未登记的域名」回报到 stderr，那是漏登记最直接的信号"
+  ]
+}

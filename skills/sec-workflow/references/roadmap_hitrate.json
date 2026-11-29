@@ -1,0 +1,216 @@
+{
+  "_desc": "假设命中率自我演进台账：每次实测后由 `hyp_hitrate.py --merge-stats` 累积。命中率只累计**已终结且真测过**的假设（confirmed/partial/refuted）；`untestable`（网关兜底/需凭证/被封）单独累计——没测成不是测得不准；路线图（logic_vuln/mobile_logic_vuln/non-web）据它标注「历史命中率」，把「人肉复盘调路线图」换成数据驱动。",
+  "updatedAt": "2026-11-01",
+  "runs": [
+    {
+      "dir": "<USERPROFILE>/WorkBuddy/2026-09-29-20-35-15/sec_todo/2026-10-13/src6",
+      "n": 24,
+      "terminated": 0,
+      "confirmed": 0,
+      "partial": 0,
+      "refuted": 0,
+      "hit": null
+    },
+    {
+      "dir": "<USERPROFILE>/WorkBuddy/2026-09-29-20-35-15/sec_todo/2026-10-15/src7",
+      "n": 6,
+      "terminated": 3,
+      "confirmed": 2,
+      "partial": 0,
+      "refuted": 1,
+      "hit": 0.6666666666666666
+    },
+    {
+      "dir": "<USERPROFILE>/WorkBuddy/2026-09-29-20-35-15/sec_todo/2026-10-15/src8",
+      "n": 16,
+      "terminated": 8,
+      "confirmed": 4,
+      "partial": 0,
+      "refuted": 4,
+      "hit": 0.5
+    },
+    {
+      "dir": "<USERPROFILE>/WorkBuddy/2026-09-29-20-35-15/sec_todo/2026-10-15/src9",
+      "n": 21,
+      "terminated": 16,
+      "confirmed": 6,
+      "partial": 2,
+      "refuted": 8,
+      "hit": 0.375
+    },
+    {
+      "dir": "<USERPROFILE>/WorkBuddy/2026-09-29-20-35-15/sec_todo/2026-10-16/pikachu39",
+      "n": 7,
+      "terminated": 7,
+      "confirmed": 7,
+      "partial": 0,
+      "refuted": 0,
+      "hit": 1.0
+    },
+    {
+      "dir": "<USERPROFILE>/WorkBuddy/2026-09-29-20-35-15/sec_todo/2026-10-16/pikachu39",
+      "n": 7,
+      "terminated": 7,
+      "confirmed": 7,
+      "partial": 0,
+      "refuted": 0,
+      "untestable": 0,
+      "hit": 1.0
+    }
+  ],
+  "totals": {
+    "n": 81,
+    "terminated": 41,
+    "confirmed": 26,
+    "partial": 2,
+    "refuted": 13,
+    "untestable": 0,
+    "hit": 0.6341463414634146
+  },
+  "by_class": {
+    "info-disclosure": {
+      "confirmed": 7,
+      "partial": 0,
+      "refuted": 3,
+      "terminated": 10,
+      "low_sample": false,
+      "hit": 0.7
+    },
+    "安全响应头缺失": {
+      "confirmed": 1,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "cookie属性缺陷": {
+      "confirmed": 1,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "open-redirect": {
+      "confirmed": 0,
+      "partial": 0,
+      "refuted": 1,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "用户枚举oracle": {
+      "confirmed": 0,
+      "partial": 0,
+      "refuted": 1,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "跨主机派生资产逃逸台账": {
+      "confirmed": 1,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "越权读配置": {
+      "confirmed": 0,
+      "partial": 0,
+      "refuted": 4,
+      "terminated": 4,
+      "low_sample": false,
+      "hit": 0.0
+    },
+    "前端密钥盗用配额消耗": {
+      "confirmed": 1,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "dir-traversal": {
+      "confirmed": 0,
+      "partial": 0,
+      "refuted": 1,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "broken-access-control": {
+      "confirmed": 6,
+      "partial": 0,
+      "refuted": 3,
+      "terminated": 9,
+      "low_sample": false,
+      "hit": 0.6667,
+      "untestable": 0
+    },
+    "brute-force": {
+      "confirmed": 0,
+      "partial": 1,
+      "refuted": 0,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "认证绕过": {
+      "confirmed": 0,
+      "partial": 1,
+      "refuted": 0,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "防护绕过": {
+      "confirmed": 1,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 1,
+      "low_sample": true,
+      "hit": null
+    },
+    "sqli": {
+      "confirmed": 2,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 2,
+      "low_sample": true,
+      "hit": null,
+      "untestable": 0
+    },
+    "xss": {
+      "confirmed": 4,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 4,
+      "low_sample": false,
+      "hit": 1.0,
+      "untestable": 0
+    },
+    "deserialization": {
+      "confirmed": 2,
+      "partial": 0,
+      "refuted": 0,
+      "terminated": 2,
+      "low_sample": true,
+      "hit": null,
+      "untestable": 0
+    }
+  },
+  "by_source": {
+    "(未记)": {
+      "confirmed": 7,
+      "partial": 0,
+      "untestable": 0,
+      "refuted": 0,
+      "not_tested": 0,
+      "open": 0,
+      "terminated": 7,
+      "hit": 1.0
+    }
+  }
+}

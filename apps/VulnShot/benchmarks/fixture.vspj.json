@@ -1,0 +1,21 @@
+{
+  "schema": "1.0",
+  "source": {
+    "path": "<USERPROFILE>\\Desktop\\VulnShot\\benchmarks\\fixture.png",
+    "sha256": "5e01f709181a89da281661eeefd9f390a6426603a21e71aa7ccb98045990eae7",
+    "w": 1280,
+    "h": 720
+  },
+  "probe_ref": {
+    "sha256": "5e01f709181a89da281661eeefd9f390a6426603a21e71aa7ccb98045990eae7",
+    "mode": "heuristic",
+    "file": "<USERPROFILE>\\Desktop\\VulnShot\\benchmarks\\fixture.probe.json"
+  },
+  "canvas": {
+    "band_bottom": 0
+  },
+  "layers": [],
+  "revisions": [],
+  "created": "2026-10-17T21:35:22",
+  "modified": "2026-10-17T21:35:22"
+}

@@ -1,0 +1,330 @@
+{
+  "width": 900,
+  "height": 640,
+  "lines": [
+    {
+      "n": 1,
+      "y": [
+        31,
+        45
+      ],
+      "x": [
+        40,
+        311
+      ],
+      "text": "async function handleLogin(form)(",
+      "_density": 0.30890880337374804,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "async function handleLogin(form)(",
+          "bbox": [
+            40,
+            29,
+            312,
+            47
+          ],
+          "conf": 0.8564420061952928
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 2,
+      "y": [
+        61,
+        75
+      ],
+      "x": [
+        73,
+        870
+      ],
+      "text": "const payload = await api.post('/vi/session', JsoN.stringify(f user: form.user, k k k k k k k k k k,",
+      "_density": 0.25981358666427673,
+      "_segs": 18,
+      "words": [
+        {
+          "text": "const payload = await api.post('/vi/session', JsoN.stringify(f user: form.user, k k k k k k k k k k,",
+          "bbox": [
+            70,
+            57,
+            872,
+            78
+          ],
+          "conf": 0.9096949734900257
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 3,
+      "y": [
+        83,
+        97
+      ],
+      "x": [
+        141,
+        746
+      ],
+      "text": "pass:form.pass,remember:true,device: navigator.userAgent,ttl:36oo }));",
+      "_density": 0.2827626918536009,
+      "_segs": 9,
+      "words": [
+        {
+          "text": "pass:form.pass,remember:true,device: navigator.userAgent,ttl:36oo }));",
+          "bbox": [
+            139,
+            82,
+            748,
+            99
+          ],
+          "conf": 0.9195409811718364
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 4,
+      "y": [
+        105,
+        119
+      ],
+      "x": [
+        108,
+        587
+      ],
+      "text": "// session token bound to CSRF nonce (wrapped source sample)",
+      "_density": 0.29197733373098717,
+      "_segs": 10,
+      "words": [
+        {
+          "text": "// session token bound to CSRF nonce (wrapped source sample)",
+          "bbox": [
+            108,
+            104,
+            589,
+            122
+          ],
+          "conf": 0.8901124235059394
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 5,
+      "y": [
+        142,
+        155
+      ],
+      "x": [
+        73,
+        190
+      ],
+      "text": "return payload;",
+      "_density": 0.3445101906640368,
+      "_segs": 2,
+      "words": [
+        {
+          "text": "return payload;",
+          "bbox": [
+            70,
+            141,
+            190,
+            156
+          ],
+          "conf": 0.8818211369216442
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 6,
+      "y": [
+        163,
+        177
+      ],
+      "x": [
+        41,
+        48
+      ],
+      "text": "",
+      "_density": 0.47959183673469385,
+      "_segs": 1,
+      "role": "other"
+    },
+    {
+      "n": 7,
+      "y": [
+        221,
+        235
+      ],
+      "x": [
+        40,
+        424
+      ],
+      "text": "functionlogout()（api.delete('/v1/session');)",
+      "_density": 0.2805059523809524,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "functionlogout()（api.delete('/v1/session');)",
+          "bbox": [
+            40,
+            220,
+            425,
+            237
+          ],
+          "conf": 0.860330933994717
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 8,
+      "y": [
+        261,
+        275
+      ],
+      "x": [
+        40,
+        424
+      ],
+      "text": "function health()（return api.get('/health');)",
+      "_density": 0.2736235119047619,
+      "_segs": 6,
+      "words": [
+        {
+          "text": "function health()（return api.get('/health');)",
+          "bbox": [
+            40,
+            258,
+            425,
+            277
+          ],
+          "conf": 0.8692760791467584
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 9,
+      "y": [
+        301,
+        315
+      ],
+      "x": [
+        41,
+        422
+      ],
+      "text": "const routes =['/login','/logout','/health'];",
+      "_density": 0.2425946756655418,
+      "_segs": 7,
+      "words": [
+        {
+          "text": "const routes =['/login','/logout','/health'];",
+          "bbox": [
+            40,
+            300,
+            425,
+            317
+          ],
+          "conf": 0.8501114987808726
+        }
+      ],
+      "role": "output"
+    }
+  ],
+  "bg": "#1e1e1e",
+  "fg": "#d4d4d4",
+  "role_mode": "ocr",
+  "words": [
+    {
+      "text": "async function handleLogin(form)(",
+      "bbox": [
+        40,
+        29,
+        312,
+        47
+      ],
+      "conf": 0.8564420061952928
+    },
+    {
+      "text": "const payload = await api.post('/vi/session', JsoN.stringify(f user: form.user, k k k k k k k k k k,",
+      "bbox": [
+        70,
+        57,
+        872,
+        78
+      ],
+      "conf": 0.9096949734900257
+    },
+    {
+      "text": "pass:form.pass,remember:true,device: navigator.userAgent,ttl:36oo }));",
+      "bbox": [
+        139,
+        82,
+        748,
+        99
+      ],
+      "conf": 0.9195409811718364
+    },
+    {
+      "text": "// session token bound to CSRF nonce (wrapped source sample)",
+      "bbox": [
+        108,
+        104,
+        589,
+        122
+      ],
+      "conf": 0.8901124235059394
+    },
+    {
+      "text": "return payload;",
+      "bbox": [
+        70,
+        141,
+        190,
+        156
+      ],
+      "conf": 0.8818211369216442
+    },
+    {
+      "text": "functionlogout()（api.delete('/v1/session');)",
+      "bbox": [
+        40,
+        220,
+        425,
+        237
+      ],
+      "conf": 0.860330933994717
+    },
+    {
+      "text": "function health()（return api.get('/health');)",
+      "bbox": [
+        40,
+        258,
+        425,
+        277
+      ],
+      "conf": 0.8692760791467584
+    },
+    {
+      "text": "const routes =['/login','/logout','/health'];",
+      "bbox": [
+        40,
+        300,
+        425,
+        317
+      ],
+      "conf": 0.8501114987808726
+    }
+  ],
+  "ocr_status": "ok",
+  "ocr_engine": "rapidocr",
+  "ocr_conf_mean": 0.8796662541508858,
+  "source_hash": "c6e6d9f7f0d54d08c17b548fc259114a7b76f7bfb22409d229903087f6905f71",
+  "source_size": [
+    900,
+    640
+  ]
+}

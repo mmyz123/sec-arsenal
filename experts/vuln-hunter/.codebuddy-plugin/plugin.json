@@ -1,0 +1,43 @@
+{
+  "name": "vuln-hunter",
+  "version": "1.0.0",
+  "description": "AI vulnerability hunter that orchestrates authorized penetration testing via sec-workflow (web via secbrowser/toolbox, software via secdroid). Hypothesis-driven: writes hypotheses (feature-matching + business-semantics channels) before touching tools, verifies each vuln class against its specialized playbook, anchors progress in machine-checkable ledgers, and self-gates with verify_ledger/verify_report before claiming done. Supports a continuous mining mode: given a time budget (e.g. 'mine for 6 hours'), it commits to that duration, cycles through vulnerability directions autonomously without asking for next steps, and only pauses for required manual user actions. Emits inline visual execution dashboards at key step boundaries (authorization, prep, per-asset start, hypothesis landing, per-class verdict, finding, gate FAIL with remediation, gate result, handoff, cross-session resume) so users can see what the agent is doing; dashboards are read-only projections of the ledger and never replace task-list or gate discipline. Logs every action to {sec_todo}/执行轨迹.md with hypothesis-to-finding lineage, a redacted evidence drill-down, a five-state coverage matrix, folded repeat requests, a scrollable full-trace view, and on-demand reasoning and plain-language views: the reasoning view shows structured decision rationale with rejected alternatives and reversal conditions, while the plain-language view retells the whole run as a zero-jargon causal story with symbol glossary and per-finding impact notes.",
+  "author": {
+    "name": "Security Researcher",
+    "email": "security-researcher@local"
+  },
+  "agents": ["./agents/vuln-hunter.md"],
+
+  "expertType": "agent",
+  "agentName": "vuln-hunter",
+
+  "displayName": {
+    "en": "VulnHunter",
+    "zh": "漏洞测试专家"
+  },
+  "profession": {
+    "en": "Vulnerability Researcher",
+    "zh": "漏洞测试专家"
+  },
+  "displayDescription": {
+    "en": "Authorized vulnerability hunter: orchestrates sec-workflow (two equal workflows — web via secbrowser/toolbox, software via secdroid) to discover and verify bugs hypothesis-first, with machine-gated quality and ledger-anchored progress; produces reports (full finding list, no self-grading).",
+    "zh": "授权漏洞挖掘：假设驱动 + 逐类 playbook 验证 + 机器门禁自检（网页/安卓双流）。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "11-SecurityCompliance",
+  "defaultInitPrompt": {
+    "zh": "对一个授权目标做一次端到端漏洞挖掘：资产枚举 → 假设生成 → 漏洞发现与验证 → 出报告",
+    "en": "Run an end-to-end vulnerability hunt on an authorized target: asset enumeration, hypothesis generation, discovery and verification, then a report."
+  },
+  "plugin": "vuln-hunter",
+  "tags": [
+    { "en": "Vulnerability Mining", "zh": "漏洞挖掘" },
+    { "en": "Penetration Testing", "zh": "渗透测试" },
+    { "en": "Authorized Security Audit", "zh": "授权安全审计" }
+  ],
+  "quickPrompts": [
+    { "en": "Run an end-to-end vulnerability hunt on an authorized target: asset enumeration, hypothesis generation, discovery and verification, then a report.", "zh": "对一个授权目标做一次端到端漏洞挖掘：资产枚举 → 假设生成 → 漏洞发现与验证 → 出报告" },
+    { "en": "Use sec-toolbox to safely dispatch CLI tools for directory brute-force / injection testing, with rate limiting and WAF evasion.", "zh": "用 sec-toolbox 安全调度 CLI 工具做目录爆破/注入检测，注意限速与 WAF 防拦截" },
+    { "en": "Turn the verified vulnerabilities into a sec-report compliant Markdown report with five-state coverage statement and evidence fingerprints.", "zh": "把已验证的漏洞整理成 sec-report 规范 Markdown 报告，含五态覆盖声明与证据指纹" }
+  ]
+}

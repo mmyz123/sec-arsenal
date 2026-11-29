@@ -1,0 +1,1 @@
+"""VulnShot data models (TypedDicts)."""

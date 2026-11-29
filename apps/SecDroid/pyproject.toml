@@ -1,0 +1,190 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secdroid"
+version = "0.1.0"
+description = "A2 漏洞挖掘底层底座（纯执行+采集层）"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "requests>=2.28",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# frida / mitmproxy 运行时为懒加载（缺失时接口返回明确 error），故不进核心依赖
+full = [
+    "frida>=16.0",
+    "frida-tools>=12.0",
+    "mitmproxy>=10.0",
+]
+# 可选：tools/parse_exported.py 解析二进制 AndroidManifest.xml 需要（无容错 import，
+# 未装时该工具直接报错；核心功能不需要）。
+apk = ["pyaxmlparser"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+    "import-linter>=2.0",
+    "mypy>=1.10",
+    "pyinstaller>=6.0",
+]
+
+# S9 已完成 src/secdroid/ 迁移：启用 src-layout 安装（pip install -e .）
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+secdroid = "secdroid.cli.main:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: 纯逻辑/打桩单测（不依赖设备与外网）",
+    "integration: 需启动服务/子进程，仍不依赖真机",
+    "device: 需要 adb 设备或模拟器在线",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# tools/ 是运维脚本（含历史一次性脚本与 .bat/.log 混放），不纳入产品代码门禁；
+# 产品门禁只覆盖 src + tests（见 tools/quality_gate.py）。
+exclude = ["tools"]
+
+[tool.ruff.lint]
+# 收窄为"高信号、可清零"的规则集（实测判定，非图省事）：
+#  E9 语法 / F 未定义名·未用导入·未用变量 属真问题；I 导入序；UP 现代语法；
+#  B bugbear 真缺陷；C901 圈复杂度（阈值 15，见下方 [tool.ruff.lint.mccabe]）。
+#  以下类别在本项目属固有形态或刻意设计，不纳入门禁：
+#   - SIM / PL(R/W/C)：多为风格/复杂度偏好；本服务大量路由 handler 天然高分支高参数。
+#   - PLC0415：frida/mitmproxy/重依赖**刻意惰性导入**，移顶会破坏缺依赖降级与冻结产物。
+#   - RUF001/2/3：中文全角标点的"歧义 Unicode"系统性误报（中文仓库约七成噪声）。
+select = ["E", "F", "I", "UP", "B", "C901"]
+ignore = [
+    "UP009",   # 刻意保留 utf-8 coding 头（Windows/GBK 控制台约定，非冗余）
+    "E501",    # 行宽：中文注释/URL 密集，强制换行属高风险 churn，不作门禁
+    "E741",    # 单字母变量名（历史 l/I/O），重命名有遮蔽风险，不改
+    "E402",    # 兼容转发 / sys.path 调整后的晚导入（app.py 等），刻意
+]
+
+[tool.ruff.lint.mccabe]
+# 圈复杂度上限（C901 违规条件是 `复杂度 > max-complexity`，等于阈值不算违规）。
+# 阈值 15 = 把 P0-P8 治理后的全仓实测现状钉死：src 当前 0 违规，但有 2 个函数
+# 恰好卡在 15（detection/manifest._find_provider_traversal、
+# detection/static._recover_kotlin_names），再加一个分支即红——这是刻意的紧平衡。
+# 基线 9b84e79 是 18 处违规、最高 34，本阈值足以挡住那种巨型函数回潮。
+# 注意 ruff 默认值为 10；不显式声明会把大量中等复杂度函数直接打红。
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI 依赖注入惯用法：Depends()/Body() 必须写在参数默认值里，B008 在此无意义。
+"src/secdroid/server/**" = ["B008"]
+# 等价性锚点 `legacy_*` 是重构前实现的**逐字复刻**（tests 里全部 10 处 C901 违规
+# 都来自它们，最高 24）——高分支正是它们作为比较基准的价值所在，降复杂度 = 改动
+# 基准 = 失去"与旧实现等价"的证明力。故复杂度门禁只约束产品代码 src。
+"tests/**" = ["C901"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+# 历史存量大量未注解函数：保留 false 以免把"未注解"整体当作错误洪水；
+# 已注解函数的类型错误仍会逐条报出（P10-3 已把存量 37 处清零，
+# mypy src 现为 0 error；此开关继续保留，防止新增未注解代码被静默放过）。
+check_untyped_defs = false
+# 不启用 warn_unused_ignores：跨平台项目必然存在"单向 ignore"——
+# 如 core/runner.py 的 subprocess.CREATE_NO_WINDOW，typeshed 只在 win32 桩里
+# 定义它，非 Windows 环境需 ignore[attr-defined]，而 Windows 环境下该属性
+# 存在、ignore 反被判为未使用。该开关会把这类正确的跨平台保护全数打红，
+# 与门禁"高信号、可清零"的原则冲突。
+# warn_unused_ignores = false
+
+# 架构红线强制（§2.3）：以 forbidden 契约集表达（较 layers 更贴近既有事实，
+# 并可显式登记历史例外）。**正确门禁入口**：`python tools/arch_gate.py`
+# （内部调 console 入口 lint-imports，并断言输出含 `Contracts: N kept, M broken`
+# 汇总——杜绝假绿）；或等价地 `pip install -e .` 后直接 `lint-imports`。
+# 切勿用 `python -m importlinter.cli lint-imports`：`importlinter.cli` 无
+# `__main__` 分发，`-m` 只是 import 它然后什么都不做，静默 exit 0 且不分析任何
+# 契约（假绿，门禁形同虚设）。
+[tool.importlinter]
+root_package = "secdroid"
+
+[[tool.importlinter.contracts]]
+name = "config 仅标准库（禁一切业务层）"
+type = "forbidden"
+source_modules = ["secdroid.config"]
+forbidden_modules = [
+    "secdroid.core", "secdroid.collection", "secdroid.device",
+    "secdroid.detection", "secdroid.intelligence", "secdroid.orchestration",
+    "secdroid.server", "secdroid.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "core 仅 config（禁业务层）"
+type = "forbidden"
+source_modules = ["secdroid.core"]
+forbidden_modules = [
+    "secdroid.collection", "secdroid.device", "secdroid.detection",
+    "secdroid.intelligence", "secdroid.orchestration", "secdroid.server",
+    "secdroid.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "collection 禁 detection/intelligence/编排/服务/入口"
+type = "forbidden"
+source_modules = ["secdroid.collection"]
+forbidden_modules = [
+    "secdroid.detection", "secdroid.intelligence", "secdroid.orchestration",
+    "secdroid.server", "secdroid.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "device 禁 collection/detection/intelligence/编排/服务/入口"
+type = "forbidden"
+source_modules = ["secdroid.device"]
+forbidden_modules = [
+    "secdroid.collection", "secdroid.detection", "secdroid.intelligence",
+    "secdroid.orchestration", "secdroid.server", "secdroid.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "detection 禁 collection/device/编排/服务/入口（历史耦合登记见 ignore_imports）"
+type = "forbidden"
+source_modules = ["secdroid.detection"]
+forbidden_modules = [
+    "secdroid.collection", "secdroid.device", "secdroid.orchestration",
+    "secdroid.server", "secdroid.cli", "secdroid.intelligence",
+]
+# 登记例外（防新增而非清历史）：
+#  - fingerprint_apk 惰性引入 cve_match 做 SDK->CVE 富化（知识库属支撑能力）；
+#  - storage 复用 collection.filesystem 的应用私有目录枚举。
+ignore_imports = [
+    "secdroid.detection.fingerprint_apk -> secdroid.intelligence.cve_match",
+    "secdroid.detection.storage -> secdroid.collection.filesystem",
+]
+
+[[tool.importlinter.contracts]]
+name = "intelligence 禁编排/服务/入口"
+type = "forbidden"
+source_modules = ["secdroid.intelligence"]
+forbidden_modules = [
+    "secdroid.orchestration", "secdroid.server", "secdroid.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "orchestration 禁服务/入口"
+type = "forbidden"
+source_modules = ["secdroid.orchestration"]
+forbidden_modules = ["secdroid.server", "secdroid.cli"]
+
+[[tool.importlinter.contracts]]
+name = "server 禁入口层"
+type = "forbidden"
+source_modules = ["secdroid.server"]
+forbidden_modules = ["secdroid.cli"]

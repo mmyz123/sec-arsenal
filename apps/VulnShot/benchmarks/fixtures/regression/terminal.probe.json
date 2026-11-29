@@ -1,0 +1,648 @@
+{
+  "width": 1000,
+  "height": 720,
+  "lines": [
+    {
+      "n": 1,
+      "y": [
+        61,
+        79
+      ],
+      "x": [
+        41,
+        380
+      ],
+      "text": "admin@demo:~$ ls-la /var/www/html",
+      "_density": 0.2618813503769256,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "admin@demo:~$ ls-la /var/www/html",
+          "bbox": [
+            41,
+            60,
+            380,
+            79
+          ],
+          "conf": 0.8690052242840037
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 2,
+      "y": [
+        92,
+        105
+      ],
+      "x": [
+        40,
+        120
+      ],
+      "text": "total 28",
+      "_density": 0.33653846153846156,
+      "_segs": 2,
+      "words": [
+        {
+          "text": "total 28",
+          "bbox": [
+            38,
+            88,
+            123,
+            111
+          ],
+          "conf": 0.7725882331530253
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 3,
+      "y": [
+        122,
+        135
+      ],
+      "x": [
+        41,
+        457
+      ],
+      "text": "drwxr-xr-x 2 root root 4096 0ct 20 12:00",
+      "_density": 0.3106508875739645,
+      "_segs": 9,
+      "words": [
+        {
+          "text": "drwxr-xr-x 2 root root 4096 0ct 20 12:00",
+          "bbox": [
+            40,
+            120,
+            454,
+            139
+          ],
+          "conf": 0.9064628351025465
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 4,
+      "y": [
+        152,
+        165
+      ],
+      "x": [
+        41,
+        467
+      ],
+      "text": "drwxr-xr-x 8 root root 4096 0ct 19 09:12 .",
+      "_density": 0.30155290718671,
+      "_segs": 10,
+      "words": [
+        {
+          "text": "drwxr-xr-x 8 root root 4096 0ct 19 09:12 .",
+          "bbox": [
+            39,
+            149,
+            457,
+            168
+          ],
+          "conf": 0.8603631036226139
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 5,
+      "y": [
+        182,
+        199
+      ],
+      "x": [
+        42,
+        540
+      ],
+      "text": "-rw-r--r-- 1 root root 512 0ct 20 11:59 index.php",
+      "_density": 0.21037089534609024,
+      "_segs": 9,
+      "words": [
+        {
+          "text": "-rw-r--r-- 1 root root 512 0ct 20 11:59 index.php",
+          "bbox": [
+            40,
+            178,
+            542,
+            202
+          ],
+          "conf": 0.9180240714550019
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 6,
+      "y": [
+        212,
+        229
+      ],
+      "x": [
+        42,
+        550
+      ],
+      "text": "-rw-r--r-- 1 root root 1024 0ct 20 11:58 config.php",
+      "_density": 0.22498842056507642,
+      "_segs": 9,
+      "words": [
+        {
+          "text": "-rw-r--r-- 1 root root 1024 0ct 20 11:58 config.php",
+          "bbox": [
+            41,
+            208,
+            552,
+            232
+          ],
+          "conf": 0.9124088052373666
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 7,
+      "y": [
+        242,
+        259
+      ],
+      "x": [
+        42,
+        550
+      ],
+      "text": "-rw-r--r-- 1 root root 256 0ct 20 11:57 upload.php",
+      "_density": 0.21445113478462252,
+      "_segs": 9,
+      "words": [
+        {
+          "text": "-rw-r--r-- 1 root root 256 0ct 20 11:57 upload.php",
+          "bbox": [
+            40,
+            236,
+            553,
+            263
+          ],
+          "conf": 0.9335037259494557
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 8,
+      "y": [
+        271,
+        289
+      ],
+      "x": [
+        41,
+        529
+      ],
+      "text": "admin@demo:~$s curl -s http://localhost/api/status",
+      "_density": 0.25364298724954465,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "admin@demo:~$s curl -s http://localhost/api/status",
+          "bbox": [
+            39,
+            268,
+            531,
+            292
+          ],
+          "conf": 0.8995198128270168
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 9,
+      "y": [
+        302,
+        319
+      ],
+      "x": [
+        41,
+        279
+      ],
+      "text": "status ok uptime 42 days",
+      "_density": 0.25259515570934254,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "status ok uptime 42 days",
+          "bbox": [
+            41,
+            300,
+            282,
+            320
+          ],
+          "conf": 0.9212315058708191
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 10,
+      "y": [
+        332,
+        345
+      ],
+      "x": [
+        40,
+        280
+      ],
+      "text": "version 2 4 1 build 7781",
+      "_density": 0.30673076923076925,
+      "_segs": 6,
+      "words": [
+        {
+          "text": "version 2 4 1 build 7781",
+          "bbox": [
+            39,
+            329,
+            281,
+            350
+          ],
+          "conf": 0.8330921316146851
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 11,
+      "y": [
+        361,
+        379
+      ],
+      "x": [
+        41,
+        320
+      ],
+      "text": "admin@demo:~$ cat config.php",
+      "_density": 0.28255675029868577,
+      "_segs": 3,
+      "words": [
+        {
+          "text": "admin@demo:~$ cat config.php",
+          "bbox": [
+            40,
+            361,
+            320,
+            381
+          ],
+          "conf": 0.9479916589013462
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 12,
+      "y": [
+        392,
+        409
+      ],
+      "x": [
+        41,
+        310
+      ],
+      "text": "db host localhost port 3306",
+      "_density": 0.26503389459873167,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "db host localhost port 3306",
+          "bbox": [
+            41,
+            390,
+            312,
+            410
+          ],
+          "conf": 0.9068895195211683
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 13,
+      "y": [
+        422,
+        439
+      ],
+      "x": [
+        41,
+        300
+      ],
+      "text": "db user demo_app name shop",
+      "_density": 0.2764024528730411,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "db user demo_app name shop",
+          "bbox": [
+            38,
+            418,
+            302,
+            442
+          ],
+          "conf": 0.9149337852442706
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 14,
+      "y": [
+        452,
+        469
+      ],
+      "x": [
+        41,
+        219
+      ],
+      "text": "debug mode enabled",
+      "_density": 0.3086582947785856,
+      "_segs": 3,
+      "words": [
+        {
+          "text": "debug mode enabled",
+          "bbox": [
+            39,
+            449,
+            224,
+            471
+          ],
+          "conf": 0.8916578606555337
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 15,
+      "y": [
+        481,
+        499
+      ],
+      "x": [
+        41,
+        350
+      ],
+      "text": "admin@demo:~$ tail -n 3 app.log",
+      "_density": 0.25584322186263936,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "admin@demo:~$ tail -n 3 app.log",
+          "bbox": [
+            38,
+            477,
+            353,
+            502
+          ],
+          "conf": 0.9390800911933184
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 16,
+      "y": [
+        512,
+        529
+      ],
+      "x": [
+        41,
+        310
+      ],
+      "text": "request accepted user alice",
+      "_density": 0.2527881040892193,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "request accepted user alice",
+          "bbox": [
+            39,
+            510,
+            313,
+            530
+          ],
+          "conf": 0.891987817628043
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 17,
+      "y": [
+        542,
+        559
+      ],
+      "x": [
+        41,
+        260
+      ],
+      "text": "response sent code 200",
+      "_density": 0.2731668009669621,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "response sent code 200",
+          "bbox": [
+            39,
+            539,
+            262,
+            561
+          ],
+          "conf": 0.8475940953130308
+        }
+      ],
+      "role": "output"
+    }
+  ],
+  "bg": "#151515",
+  "fg": "#e5e5e5",
+  "role_mode": "ocr",
+  "words": [
+    {
+      "text": "admin@demo:~$ ls-la /var/www/html",
+      "bbox": [
+        41,
+        60,
+        380,
+        79
+      ],
+      "conf": 0.8690052242840037
+    },
+    {
+      "text": "total 28",
+      "bbox": [
+        38,
+        88,
+        123,
+        111
+      ],
+      "conf": 0.7725882331530253
+    },
+    {
+      "text": "drwxr-xr-x 2 root root 4096 0ct 20 12:00",
+      "bbox": [
+        40,
+        120,
+        454,
+        139
+      ],
+      "conf": 0.9064628351025465
+    },
+    {
+      "text": "drwxr-xr-x 8 root root 4096 0ct 19 09:12 .",
+      "bbox": [
+        39,
+        149,
+        457,
+        168
+      ],
+      "conf": 0.8603631036226139
+    },
+    {
+      "text": "-rw-r--r-- 1 root root 512 0ct 20 11:59 index.php",
+      "bbox": [
+        40,
+        178,
+        542,
+        202
+      ],
+      "conf": 0.9180240714550019
+    },
+    {
+      "text": "-rw-r--r-- 1 root root 1024 0ct 20 11:58 config.php",
+      "bbox": [
+        41,
+        208,
+        552,
+        232
+      ],
+      "conf": 0.9124088052373666
+    },
+    {
+      "text": "-rw-r--r-- 1 root root 256 0ct 20 11:57 upload.php",
+      "bbox": [
+        40,
+        236,
+        553,
+        263
+      ],
+      "conf": 0.9335037259494557
+    },
+    {
+      "text": "admin@demo:~$s curl -s http://localhost/api/status",
+      "bbox": [
+        39,
+        268,
+        531,
+        292
+      ],
+      "conf": 0.8995198128270168
+    },
+    {
+      "text": "status ok uptime 42 days",
+      "bbox": [
+        41,
+        300,
+        282,
+        320
+      ],
+      "conf": 0.9212315058708191
+    },
+    {
+      "text": "version 2 4 1 build 7781",
+      "bbox": [
+        39,
+        329,
+        281,
+        350
+      ],
+      "conf": 0.8330921316146851
+    },
+    {
+      "text": "admin@demo:~$ cat config.php",
+      "bbox": [
+        40,
+        361,
+        320,
+        381
+      ],
+      "conf": 0.9479916589013462
+    },
+    {
+      "text": "db host localhost port 3306",
+      "bbox": [
+        41,
+        390,
+        312,
+        410
+      ],
+      "conf": 0.9068895195211683
+    },
+    {
+      "text": "db user demo_app name shop",
+      "bbox": [
+        38,
+        418,
+        302,
+        442
+      ],
+      "conf": 0.9149337852442706
+    },
+    {
+      "text": "debug mode enabled",
+      "bbox": [
+        39,
+        449,
+        224,
+        471
+      ],
+      "conf": 0.8916578606555337
+    },
+    {
+      "text": "admin@demo:~$ tail -n 3 app.log",
+      "bbox": [
+        38,
+        477,
+        353,
+        502
+      ],
+      "conf": 0.9390800911933184
+    },
+    {
+      "text": "request accepted user alice",
+      "bbox": [
+        39,
+        510,
+        313,
+        530
+      ],
+      "conf": 0.891987817628043
+    },
+    {
+      "text": "response sent code 200",
+      "bbox": [
+        39,
+        539,
+        262,
+        561
+      ],
+      "conf": 0.8475940953130308
+    }
+  ],
+  "ocr_status": "ok",
+  "ocr_engine": "rapidocr",
+  "ocr_conf_mean": 0.892137310445485,
+  "source_hash": "b72dd96980289e8c88d914de40e7ecc5eddeed8fea234c67d78bbc654891d066",
+  "source_size": [
+    1000,
+    720
+  ]
+}

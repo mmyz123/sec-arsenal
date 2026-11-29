@@ -1,0 +1,66 @@
+<Window
+    x:Class="SecBrowser.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    Title="SecBrowser-Agent">
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ===== Top toolbar (address bar) ===== -->
+        <Grid Grid.Row="0" Padding="8,6" Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <TextBox x:Name="AddressBar" PlaceholderText="输入网址，Enter 打开"
+                     KeyDown="AddressBar_KeyDown" MinWidth="360" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- ===== Browser area ===== -->
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Tab strip -->
+            <controls:TabView x:Name="BrowserTabs" Grid.Row="0"
+                              AddTabButtonClick="BrowserTabs_AddTabButtonClick"
+                              TabCloseRequested="BrowserTabs_TabCloseRequested"
+                              SelectionChanged="BrowserTabs_SelectionChanged"
+                              CanReorderTabs="True"
+                              IsAddTabButtonVisible="True" />
+
+            <Grid Grid.Row="1">
+                <Border x:Name="BrowserHost"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        Background="Transparent" />
+                <ProgressRing x:Name="LoadingRing"
+                              IsActive="False"
+                              Width="32"
+                              Height="32"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+
+                <!-- Headless (windowless/OSR) 模式没有 RenderHandler，页面不会出现在
+                     这个窗口里。显示明确说明，避免用户把空白区域误判为渲染故障。 -->
+                <Border x:Name="HeadlessNotice"
+                        Visibility="Collapsed"
+                        Background="{ThemeResource LayerFillColorDefaultBrush}"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="560">
+                        <TextBlock Text="当前为 headless（windowless）模式"
+                                   FontSize="20" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="该模式下 CEF 在离屏合成器里运行，网页不会显示在这个窗口中；导航、DOM、抓包等 Agent 功能仍可用。"
+                                   TextWrapping="Wrap" HorizontalAlignment="Center" />
+                        <TextBlock Text="要在此窗口查看网页：关闭当前实例，然后不带 --headless 重新启动（launch.ps1 在交互桌面会自动使用窗口模式）。"
+                                   TextWrapping="Wrap" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

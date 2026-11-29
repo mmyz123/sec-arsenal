@@ -1,0 +1,45 @@
+# A2 底座运行产物
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+
+# 凭据/密钥/大二进制（P0-4 出仓库；本地文件保留）
+*vault*.json
+*.keystore
+*.ab
+*.flows
+*.log
+*.apk
+*.xz
+*.pem
+*.jks
+*.key
+*.pfx
+*.env
+tools/frida/
+
+# 打包/环境产物
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+packaging/output/
+
+# IDE
+.idea/
+.vscode/
+
+# import-linter 缓存
+.import_linter_cache/
+
+# tool caches
+.ruff_cache/
+.mypy_cache/
+
+# 测试覆盖率产物（pytest-cov）
+.coverage
+.coverage.*
+htmlcov/

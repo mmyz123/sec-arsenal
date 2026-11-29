@@ -1,0 +1,90 @@
+{
+  "schema": "1.0",
+  "annotations": [
+    {
+      "type": "rect",
+      "locate": "coord",
+      "bbox": [
+        120,
+        70,
+        520,
+        180
+      ],
+      "desc": "命令注入点"
+    },
+    {
+      "type": "arrow",
+      "locate": "coord",
+      "tail": [
+        540,
+        300
+      ],
+      "tip": [
+        820,
+        220
+      ],
+      "desc": "数据流向"
+    },
+    {
+      "type": "mosaic",
+      "locate": "coord",
+      "bbox": [
+        700,
+        420,
+        1040,
+        560
+      ],
+      "desc": "手机号脱敏"
+    }
+  ],
+  "rendered_geom": [
+    [
+      "label",
+      [
+        109,
+        34,
+        210,
+        61
+      ]
+    ],
+    [
+      "rect",
+      [
+        114,
+        64,
+        526,
+        186
+      ],
+      3
+    ],
+    [
+      "label",
+      [
+        535,
+        241,
+        618,
+        268
+      ]
+    ],
+    [
+      "rect",
+      [
+        540,
+        201,
+        839,
+        300
+      ]
+    ],
+    [
+      "rect",
+      [
+        700,
+        420,
+        1040,
+        560
+      ],
+      0
+    ]
+  ],
+  "probe_path": "<USERPROFILE>\\Desktop\\VulnShot\\benchmarks\\fixture.probe.json"
+}

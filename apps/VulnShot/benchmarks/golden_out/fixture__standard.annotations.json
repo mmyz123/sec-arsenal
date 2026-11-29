@@ -1,0 +1,124 @@
+{
+  "schema": "1.0",
+  "annotations": [
+    {
+      "type": "rect",
+      "locate": "coord",
+      "bbox": [
+        128,
+        72,
+        512,
+        180
+      ],
+      "desc": "golden-rect"
+    },
+    {
+      "type": "text",
+      "locate": "coord",
+      "point": [
+        640,
+        216
+      ],
+      "content": "golden 文本",
+      "desc": "golden-text"
+    },
+    {
+      "type": "arrow",
+      "locate": "coord",
+      "tail": [
+        256,
+        432
+      ],
+      "tip": [
+        640,
+        360
+      ],
+      "desc": "golden-arrow"
+    },
+    {
+      "type": "mosaic",
+      "locate": "coord",
+      "bbox": [
+        704,
+        432,
+        1088,
+        576
+      ],
+      "desc": "golden-mosaic"
+    },
+    {
+      "type": "badge",
+      "locate": "coord",
+      "point": [
+        384,
+        503
+      ],
+      "num": 1,
+      "desc": "golden-badge"
+    }
+  ],
+  "rendered_geom": [
+    [
+      "label",
+      [
+        117,
+        36,
+        230,
+        63
+      ]
+    ],
+    [
+      "rect",
+      [
+        122,
+        66,
+        518,
+        186
+      ],
+      3
+    ],
+    [
+      "textbox",
+      [
+        640,
+        220,
+        742,
+        240
+      ]
+    ],
+    [
+      "label",
+      [
+        251,
+        373,
+        380,
+        400
+      ]
+    ],
+    [
+      "rect",
+      [
+        256,
+        341,
+        659,
+        432
+      ]
+    ],
+    [
+      "rect",
+      [
+        704,
+        432,
+        1088,
+        576
+      ],
+      0
+    ],
+    [
+      "circle",
+      384,
+      503,
+      16
+    ]
+  ]
+}

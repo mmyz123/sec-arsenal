@@ -1,0 +1,278 @@
+{
+  "width": 1000,
+  "height": 720,
+  "lines": [
+    {
+      "n": 1,
+      "y": [
+        111,
+        129
+      ],
+      "x": [
+        41,
+        369
+      ],
+      "text": "browser devtools network panel",
+      "_density": 0.3003048780487805,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "browser devtools network panel",
+          "bbox": [
+            40,
+            110,
+            369,
+            129
+          ],
+          "conf": 0.8512869035044024
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 2,
+      "y": [
+        146,
+        164
+      ],
+      "x": [
+        42,
+        359
+      ],
+      "text": "request method GET status 2oe",
+      "_density": 0.3061689449702068,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "request method GET status 2oe",
+          "bbox": [
+            39,
+            143,
+            360,
+            164
+          ],
+          "conf": 0.8596614559491476
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 3,
+      "y": [
+        181,
+        199
+      ],
+      "x": [
+        42,
+        413
+      ],
+      "text": "response headers content type html",
+      "_density": 0.3018867924528302,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "response headers content type html",
+          "bbox": [
+            37,
+            176,
+            415,
+            203
+          ],
+          "conf": 0.9315157260213579
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 4,
+      "y": [
+        215,
+        230
+      ],
+      "x": [
+        41,
+        337
+      ],
+      "text": "cookie session set for demo",
+      "_density": 0.34324324324324323,
+      "_segs": 5,
+      "words": [
+        {
+          "text": "cookie session set for demo",
+          "bbox": [
+            40,
+            214,
+            338,
+            234
+          ],
+          "conf": 0.8923827154295785
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 5,
+      "y": [
+        251,
+        269
+      ],
+      "x": [
+        41,
+        369
+      ],
+      "text": "browser devtools console panel",
+      "_density": 0.29962737127371275,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "browser devtools console panel",
+          "bbox": [
+            40,
+            249,
+            368,
+            269
+          ],
+          "conf": 0.9031041552943568
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 6,
+      "y": [
+        285,
+        304
+      ],
+      "x": [
+        41,
+        292
+      ],
+      "text": "script loaded bundle js",
+      "_density": 0.28307821346194173,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "script loaded bundle js",
+          "bbox": [
+            39,
+            283,
+            294,
+            306
+          ],
+          "conf": 0.9076703911026319
+        }
+      ],
+      "role": "output"
+    },
+    {
+      "n": 7,
+      "y": [
+        320,
+        339
+      ],
+      "x": [
+        40,
+        336
+      ],
+      "text": "warning deprecated api used",
+      "_density": 0.29463015647226176,
+      "_segs": 4,
+      "words": [
+        {
+          "text": "warning deprecated api used",
+          "bbox": [
+            39,
+            317,
+            339,
+            341
+          ],
+          "conf": 0.9353963626282555
+        }
+      ],
+      "role": "output"
+    }
+  ],
+  "bg": "#151515",
+  "fg": "#e5e5e5",
+  "role_mode": "ocr",
+  "words": [
+    {
+      "text": "browser devtools network panel",
+      "bbox": [
+        40,
+        110,
+        369,
+        129
+      ],
+      "conf": 0.8512869035044024
+    },
+    {
+      "text": "request method GET status 2oe",
+      "bbox": [
+        39,
+        143,
+        360,
+        164
+      ],
+      "conf": 0.8596614559491476
+    },
+    {
+      "text": "response headers content type html",
+      "bbox": [
+        37,
+        176,
+        415,
+        203
+      ],
+      "conf": 0.9315157260213579
+    },
+    {
+      "text": "cookie session set for demo",
+      "bbox": [
+        40,
+        214,
+        338,
+        234
+      ],
+      "conf": 0.8923827154295785
+    },
+    {
+      "text": "browser devtools console panel",
+      "bbox": [
+        40,
+        249,
+        368,
+        269
+      ],
+      "conf": 0.9031041552943568
+    },
+    {
+      "text": "script loaded bundle js",
+      "bbox": [
+        39,
+        283,
+        294,
+        306
+      ],
+      "conf": 0.9076703911026319
+    },
+    {
+      "text": "warning deprecated api used",
+      "bbox": [
+        39,
+        317,
+        339,
+        341
+      ],
+      "conf": 0.9353963626282555
+    }
+  ],
+  "ocr_status": "ok",
+  "ocr_engine": "rapidocr",
+  "ocr_conf_mean": 0.8972882442756758,
+  "source_hash": "3e1c88afb12dc8db9fedd5547741884f8fd1463dcc29d9ee179a3400b9f30e41",
+  "source_size": [
+    1000,
+    720
+  ]
+}

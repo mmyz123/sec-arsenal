@@ -1,0 +1,5 @@
+﻿[
+  {"type": "rect", "locate": "coord", "bbox": [100, 100, 500, 160], "desc": "① 正常红框"},
+  {"type": "text", "locate": "coord", "point": [300, 300], "content": "③ text+content 字段验证", "desc": "text验证"},
+  {"type": "rect", "locate": "coord", "bbox": [100, 400, 900, 440], "desc": "④ 折行源码段（触发 E）"}
+]

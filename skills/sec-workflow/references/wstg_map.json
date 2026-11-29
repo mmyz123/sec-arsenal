@@ -1,0 +1,160 @@
+{
+  "_desc": "playbooks 的键**必须等于真实 skill 目录名**（真相源：`~/.workbuddy/skills/`）——该表只回答「某 playbook 覆盖哪些章/类目」，键不是能力名、不是文档名、不是别名。写能力名会导致台账按真实名记账时被报 unmapped、覆盖率恒低。",
+  "_source": "OWASP Web Security Testing Guide v4.2（https://owasp.org/www-project-web-security-testing-guide/）12 个测试类目",
+  "chapters": {
+    "WSTG-INFO": "信息收集（Information Gathering）",
+    "WSTG-CONF": "配置与部署管理（Configuration and Deployment Management）",
+    "WSTG-IDNT": "身份管理（Identity Management）",
+    "WSTG-ATHN": "认证（Authentication）",
+    "WSTG-ATHZ": "授权（Authorization）",
+    "WSTG-SESS": "会话管理（Session Management）",
+    "WSTG-INPV": "输入验证（Input Validation）",
+    "WSTG-ERRH": "错误处理（Error Handling）",
+    "WSTG-CRYP": "密码学（Cryptography）",
+    "WSTG-BUSL": "业务逻辑（Business Logic）",
+    "WSTG-CLNT": "客户端（Client-side）",
+    "WSTG-APIT": "API 测试（API Testing）"
+  },
+  "blackbox_na": {
+    "_desc": "黑盒外部测试下结构性不可覆盖的类目。WSTG 本身面向黑盒，故**不豁免任何类目**——零覆盖即真缺口。保留该字段是为与 `asvs_map.json` 结构同形（`std_coverage` 只读 `chapters`，无该字段即按空处理）。",
+    "chapters": []
+  },
+  "playbooks": {
+    "api-authorization-and-bola": [
+      "WSTG-ATHZ",
+      "WSTG-APIT"
+    ],
+    "authbypass-authentication-flaws": [
+      "WSTG-IDNT",
+      "WSTG-ATHN",
+      "WSTG-SESS"
+    ],
+    "business-logic-vulnerabilities": [
+      "WSTG-BUSL"
+    ],
+    "business-risk-control-bypass": [
+      "WSTG-ATHN",
+      "WSTG-BUSL"
+    ],
+    "clickjacking": [
+      "WSTG-CLNT"
+    ],
+    "cmdi-command-injection": [
+      "WSTG-INPV"
+    ],
+    "cookie-attributes": [
+      "WSTG-SESS"
+    ],
+    "cors-cross-origin-misconfiguration": [
+      "WSTG-CONF",
+      "WSTG-CLNT"
+    ],
+    "crlf-injection": [
+      "WSTG-INPV",
+      "WSTG-ERRH"
+    ],
+    "csrf-cross-site-request-forgery": [
+      "WSTG-SESS",
+      "WSTG-CLNT"
+    ],
+    "deserialization-insecure": [
+      "WSTG-INPV"
+    ],
+    "file-access-vuln": [
+      "WSTG-INPV"
+    ],
+    "graphql-and-hidden-parameters": [
+      "WSTG-INPV",
+      "WSTG-APIT"
+    ],
+    "idor-broken-object-authorization": [
+      "WSTG-ATHZ"
+    ],
+    "insecure-source-code-management": [
+      "WSTG-INFO",
+      "WSTG-CONF"
+    ],
+    "jwt-oauth-token-attacks": [
+      "WSTG-SESS",
+      "WSTG-CRYP"
+    ],
+    "non-web-targets-methodology": [
+      "WSTG-INFO",
+      "WSTG-CONF"
+    ],
+    "nosql-injection": [
+      "WSTG-INPV"
+    ],
+    "oauth-oidc-misconfiguration": [
+      "WSTG-IDNT",
+      "WSTG-ATHN"
+    ],
+    "open-redirect": [
+      "WSTG-INPV",
+      "WSTG-CLNT"
+    ],
+    "privacy-pii-disclosure": [
+      "WSTG-CONF",
+      "WSTG-ERRH",
+      "WSTG-BUSL"
+    ],
+    "race-condition": [
+      "WSTG-BUSL"
+    ],
+    "request-smuggling": [
+      "WSTG-CONF",
+      "WSTG-INPV"
+    ],
+    "saml-sso-assertion-attacks": [
+      "WSTG-IDNT",
+      "WSTG-ATHN"
+    ],
+    "security-headers": [
+      "WSTG-CONF"
+    ],
+    "spa-readonly-recon": [
+      "WSTG-INFO",
+      "WSTG-CLNT"
+    ],
+    "sqli-sql-injection": [
+      "WSTG-INPV"
+    ],
+    "ssrf-server-side-request-forgery": [
+      "WSTG-INPV"
+    ],
+    "ssti-server-side-template-injection": [
+      "WSTG-INPV"
+    ],
+    "upload-insecure-files": [
+      "WSTG-INPV",
+      "WSTG-BUSL"
+    ],
+    "web-cache-deception": [
+      "WSTG-CONF",
+      "WSTG-INPV"
+    ],
+    "websocket-security": [
+      "WSTG-INPV",
+      "WSTG-CLNT"
+    ],
+    "xss-cross-site-scripting": [
+      "WSTG-INPV",
+      "WSTG-CLNT"
+    ],
+    "xxe-xml-external-entity": [
+      "WSTG-INPV"
+    ]
+  },
+  "uncovered": {
+    "_desc": "以下能力**没有对应 playbook**（无 skill 可加载）。刻意不从映射里删除——删掉就成了「没人提」，会被读成「已覆盖」。S31/S32 会把它们作为「需人工归类」列出，类台账里出现这些名字时按 _desc 指的方向归类。",
+    "items": {
+      "host-header-injection": [
+        "WSTG-INPV",
+        "WSTG-CONF"
+      ],
+      "ldap-injection": [
+        "WSTG-INPV"
+      ]
+    }
+  }
+}

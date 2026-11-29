@@ -1,0 +1,24 @@
+{
+  "schema": "1.0",
+  "created": "2026-09-27",
+  "description": "AG2 T12 + AG3 T5 回归基线：ann_ok 渲染 sha（AG3 T1 halo/18px 默认更新）/ ev_devtools_wrap 渲染几何 / 各 CLI rc",
+  "ann_ok_sha256": "a2d1f2de96ecd584e5390dbaea65365244ef86567d1c94ef40e144826685e022",
+  "e_sample_geom": [
+    34,
+    52,
+    752,
+    125
+  ],
+  "cli_rc": {
+    "probe_ocr": 0,
+    "annotate_bbox_no_locate": 0,
+    "annotate_invalid_locate_no_geom": 1,
+    "crop": 0,
+    "pipeline_default": 0,
+    "gate_ev_compliance": 0,
+    "suggest": 0,
+    "ingest": 0,
+    "stitch_v": 0,
+    "stitch_h": 0
+  }
+}

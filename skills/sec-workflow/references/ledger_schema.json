@@ -1,0 +1,535 @@
+{
+  "$comment": "sec-workflow 台账 schema。两层契约：①`files` / `asset_row` / `matrix` / `class_ledger` … 描述**派生 Markdown** 的字段与枚举；②`ledger_json` 描述**结构化真相源** `ledger.json` 的字段。设计原则：①人能读（表格化、可手写）②机器能读（严格字段与枚举，脚本可判）③状态必须互斥且穷尽。口径纪律：本文件的每条规则都必须能在脚本里找到对应判定——文档与机检各写各的口径是漂移根因，改本文件前先回读脚本实际判定逻辑。",
+  "version": "v1.10",
+  "date": "2026-10-26",
+  "files": {
+    "资产待办清单.md": "资产列表与状态，A 阶段 sec-recon 产出即入账",
+    "coverage.md": "逐资产三段（矩阵 / 序列状态机 / 模板外）+ 未测原因 + 类台账 + 系统性横向类",
+    "逻辑漏洞预判.md": "假设清单（网页流）",
+    "移动端漏洞预判.md": "假设清单（安卓流）",
+    "findings.md": "已验证 finding 快照（每轮追加，字段对齐 sec-report §1.1；E20 校验指纹形态/req# 归属/VIOLATED 闭环）"
+  },
+  "ledger_json": {
+    "_desc": "结构化真相源。台账反转后 `{sec_todo}/ledger.json` 是唯一真相源，四份 Markdown（coverage.md / 资产待办清单.md / 逻辑漏洞预判.md·移动端漏洞预判.md / findings.md）都是它的**渲染制品**——手改 Markdown 即与真相源脱节（S0 漂移守卫）。原语（状态词表 / 写端点识别 / 严格指纹 / 指纹展开 / 单元格解析与分类 / 渲染）集中在 `scripts/ledgerlib.py`，其余脚本一律 import 复用，不得各写一份。",
+    "top_level": {
+      "schema": "schema 标识，须等于 LEDGER_SCHEMA",
+      "authorized_scope": "授权域/IP token 列表——S7 越界守卫的机器判据（与清单前言的散文解耦）",
+      "title/todo_title/todo_preamble/todo_cols/todo_tail": "清单的原文保真层（标题/前言/列集合/尾注）；`todo_cols` 决定清单有哪几列——缺「优先级」列时 S1 不再索要 priority（否则会用「补一个原文没有的值」来消 FAIL，即伪造数据换绿）",
+      "coverage_sep/coverage_tail": "coverage.md 的资产分隔符与文件尾注（原文回放）",
+      "hyp_title/hyp_file/hyp_mode/hyp_layout/hyp_cols/hyp_prose/hyp_tail/hyp_stray": "预判文件的原文保真层；`hyp_mode=prose` 表示该轮预判是散文式（无表），假设条目从 `hyp_prose` 现场派生供 S13 判定；`hyp_stray` 报告未匹配到主机名的行（不静默丢）",
+      "fnd_present/fnd_title/fnd_cols/findings/fnd_unc_head/fnd_other": "findings 的原文保真层；`fnd_present` = findings.md 是否**存在**——区别于「存在但零条目」：有 VIOLATED 格而快照整份缺失 → S18 WARN（结论未落盘），快照在却零条目 → S18 FAIL（空壳）"
+    },
+    "asset_fields": {
+      "host/type/type_label/tier/priority/status/note/section_note": "身份与状态。`type` 是机器判据（决定基线/系统性面用哪张表，见 `is_mobile_type`），`type_label` 是清单显示用的原文（一个字段不承载两处原文）；`section_note` 是段头括号注",
+      "roles": "角色列集合（缺省 匿名/低权/自己/他人/管理员）；判定一律按它遍历，不硬编码列",
+      "matrix": "授权矩阵行：`{obj, decl, cells:{角色:{state,evidence}}, evidence}`。`state` 原样存原文（含 `blocked(需凭证)` 的括号注与占位破折号），**分类另走 `classify_state()`**——存储无损、判定独立",
+      "baseline/baseline_raw": "靶子行为基线。`baseline` 是结构化条目（S9 查每条是否有值），`baseline_raw` 是原文行（S9 查五要素关键词覆盖 + 渲染回放）——排版一律走原文",
+      "sequences/cp5": "序列/状态机段与模板外对象段的表体（S11/S12）",
+      "hypotheses": "假设条目（id/kind/url/rationale/channel/channel_raw/status/source/round/chain/class/finding_id）；S13 按它数通道 B、S19 按 `status` 现场分类结论态（`classify_hyp_outcome`）做命中率闭环——`status` 原样存原文，分类不落字段。`source` ∈ HYP_SOURCES 十值枚举。`class` = 假设表「类」列（受控：该资产类台账的类名或 playbook 名），S27 第四支的载体——`refuted` 时它须在类台账有同名 `tested:` 条目，否则「假设是否被执行」不可核；历史台账无此列合法（S27 报「链路不可机检」WARN，不溯旧账）。",
+      "untested_reasons": "未测原因段（endpoint/state/why）——S5 判「是否交代了为什么没测」",
+      "class_ledger": "类台账 `{tested:[…], not_tested:[…]}`；类名/playbook/结论由 `class_line` 现场派生并与原文 `segs` 交叉核对（S6）",
+      "systemic": "CP6 系统性横向类表体（cls/target/conclusion/evidence）——S10 逐类交代 + 条数下限",
+      "clusters/cluster_preamble": "CP8 **清单级**跨资产共享面（`{name,kind,members,surface,fingerprint,conclusion,note,hypotheses}`）——不属任何资产段；`kind` ∈ CLUSTER_KINDS、共享面只测一次·成员标 `inherit:<簇名>`。S20 保证成员真实、结论可重放、继承闭环，并从证据反推促声明。`hypotheses` = **簇级假设**（第 ⑤ 条跨资产假设表示，字段同资产假设条目）：挂簇不挂成员，S13 配额与 S21 覆盖对每个成员可见，S19 六不变量按簇执行一次（编号跨作用域唯一），命中率合计只计一次；预判文件渲染为 `## 跨资产共享面假设（CP8 · 簇级预判）` 段",
+      "revisit": "「能力升级轮回访」的**派生视图**（供 S14 判定）；原文若无此行才由渲染器合成",
+      "sections/sec_raw": "子段序列与段内散文（pre/post）的原文保真层；`sections` 决定段标题与有无（原文没有的段不凭空补），`sec_raw` 承载表前表后的散文",
+      "pre_matrix/post_matrix": "矩阵前后的散文块（原文回放，渲染顺序即原文顺序）",
+      "replay": "结论复核·重放触发型探针规格（S38，finding 级）：`{method,url,absent:[漏洞签名…]}`——触发型载荷完整 URL + 预期不出现的漏洞签名。`status` 为 SAFE/未复现/靶场状态变更-未复现/待复核 的 finding **必须带**，否则 S38 WARN（强制记录「怎么验证的」）；`verify_ledger.py {sec_todo} --replay` 实弹重放触发型载荷（默认 CURL 探针，离线自动跳过），若 `absent` 签名仍出现 → S38 FAIL「疑似假阴性」。门禁不再盲信自记 status——未复现/SAFE 结论须能被实弹复现或明示无法复现"
+    },
+    "fidelity_rules": [
+      "结构化存储必须无损：回写要逐字符对齐原文，渲染器是唯一写者（S0 守卫）",
+      "「一个字段不承载两处原文」：type vs type_label、note vs section_note、channel vs channel_raw",
+      "派生视图不另存两份：类台账的 cls/playbook/reason、散文式预判的结构化假设、revisit 一律现场派生，并由 S6/S13/S14 交叉核对防漂移",
+      "裸 `|` 转义：渲染器写 `\\|`，导入器读回 `\\|`（原文裸 `|` 属畸形 markdown）"
+    ],
+    "invariants": "S1–S28 见 `s_checks`；S0（渲染漂移守卫）由 verify_ledger.py 执行，不属结构化不变量。CR1–CR4（跨轮结论一致性）见 `cr_checks`——与 E/S 正交（单账 vs 跨轮），由 `scripts/cross_round.py` 执行，须 `--auto-prev` 或 `--prev-dir` 显式开启。"
+  },
+  "asset_row": {
+    "_desc": "资产待办清单.md 每行一个资产",
+    "columns": [
+      "host",
+      "type",
+      "tier",
+      "status",
+      "note"
+    ],
+    "optional_columns": {
+      "priority": "A′ 分诊优先级（P1/P2/P3…）",
+      "row_type": "行类型：资产 / 集群 / 维度。缺省=资产。集群行代表一组同构 host 的批量结论，**最高 [~]**——它没有单台的矩阵格、证据指纹与专属假设，标 [x] 等于让整批未单独验证的资产共享一次批量探针的结论；维度行是跨资产横向检查（如 261 台×CORS），可标 [x] 但不计入「多少台资产已测透」。与 `type` 正交：`type` 是资产技术类型（web/mobile），本列是这一行代表几个资产"
+    },
+    "status_enum": [
+      "[ ]",
+      "[x]",
+      "[~]",
+      "[!]",
+      "[R]",
+      "[T]"
+    ],
+    "status_meaning": {
+      "[ ]": "待测",
+      "[x]": "测透（须同时过 §5.1 双轨 + CP0-CP5 + 四态无逃逸）",
+      "[~]": "未深入（暂弃/超时/未完成，须写 note）",
+      "[!]": "跳过（须写 note 原因）",
+      "[R]": "复测中（继承轮专用，等价 [~] 参与门禁）",
+      "[T]": "暂弃·工具故障（等价 [~] 参与门禁，须写 note 卡点与重试条件）"
+    },
+    "tier_enum": [
+      "轻量",
+      "标准",
+      "高价值"
+    ],
+    "rules": [
+      "row_type 只影响该行能承载哪种结论（集群不得标 [x]），不影响宿主门的适用性；缺省按资产处理",
+      "type 须能在 asset_templates/_index.md 的类型映射表中找到；找不到写 unknown 并按 generic.md",
+      "[x] 必须在 note 里留门禁凭证：矩阵格数、四态统计、抽检格 hash",
+      "[~]/[!] 的 note 不得为空"
+    ]
+  },
+  "matrix": {
+    "_desc": "coverage.md 逐资产段的第一段：对象 × 角色 授权矩阵。**强制列只有「匿名」+「证据」**；低权/自己/他人/管理员为推荐列（静态站/纯匿名面可缺，缺「他人」时写端点 BOLA 分支须显式标 not_tested 说明）。校验器对缺推荐列仅 WARN，不 FAIL。",
+    "header": "| 对象\\角色 | 匿名 | 低权 | 自己 | 他人 | 管理员 | 证据 |",
+    "mandatory_columns": [
+      "匿名",
+      "证据"
+    ],
+    "role_columns": [
+      "匿名",
+      "低权",
+      "自己",
+      "他人",
+      "管理员"
+    ],
+    "cell_state_enum": [
+      "SAFE",
+      "VIOLATED",
+      "not_tested(端点不可见)",
+      "blocked(需凭证)",
+      "限流暂弃",
+      "out_of_scope(超出授权范围)",
+      "未测"
+    ],
+    "cell_format": "<状态>|<证据指纹或说明文本>  状态词后紧跟的竖线受校验器保护，不切列；证据推荐 req#/sha256 指纹，自由文本须含可重放要素  例：SAFE|req#123 sha256:ab12cd / SAFE|req#2301 本人页主体区无他人PII自显",
+    "normalization": {
+      "case_insensitive": "SAFE/safe、VIOLATED/violated 同义（cell_state 层归一）",
+      "full_width": "全角冒号 `：`→`:`、全角井号 `＃`→`#`（norm_fp_text 归一后再判指纹）",
+      "req_id_range": "req#32-33 / req#32~33 区间写法合法，校验器展开为 req#32、req#33（防呆上限 500）"
+    },
+    "rules": [
+      "写端点（delete/update/remove/删除/注销/兑换/重绑…见 write_endpoint_must_test）必须在「他人」列有真实 L0-L2 结论，不能留空",
+      "证据指纹格式：完整 curl 命令 或 browser.packetList 的 request-id + 响应 hash；v1.5 起指纹须含 sha256/reqhash:<≥6hex>（裸 req#N 不算，与 evidence_recheck D0 对齐）",
+      "严格指纹口径（E4/D0 统一）：须 `req#N + sha256/reqhash:<≥6hex>` 或完整 curl 块；裸 req#N 无 hash 不可重放、裸 hash 无 req# 不可追溯，均判 FAIL",
+      "引用 req#N 的格子若自带 URL，须与 evidence 导出 fpLine 的 URL 一致，否则判「张冠李戴」FAIL（E13+D3 双层）",
+      "无证据指纹的格子一律视为「未测」，不得标 SAFE/VIOLATED",
+      "VIOLATED 格必须对应一条 finding",
+      "标 SAFE/VIOLATED 只能用字面 `SAFE`/`VIOLATED`（大小写不敏感）；禁止 `正常`/`安全`/`OK`/`通过`/`没问题`/`符合预期` 等口语化表述（脚本 E5 拦截）——它们无法机器判定且掩盖了证据要求",
+      "未测态括号内可写具体原因（如 not_tested(无第二账号)/blocked(缺手机号验证)），校验器按状态词前缀识别，与规范枚举同义"
+    ],
+    "write_endpoint_must_test": {
+      "_desc": "E3 门禁词表。v1.1 补中文写动作：原仅 8 英文词，对国内 SRC 的中文/拼音命名端点（如 订单取消/券兑换/账号注销）完全静默失效——E3 恰恰是防「越权删除分支漏测」的那道闸，漏检比误报危险。",
+      "en": [
+        "delete",
+        "del",
+        "update",
+        "modify",
+        "edit",
+        "remove",
+        "rm",
+        "cancel",
+        "close",
+        "reset",
+        "clear",
+        "purge",
+        "redeem",
+        "rebind",
+        "transition",
+        "transfer",
+        "submit",
+        "create",
+        "insert",
+        "add",
+        "save",
+        "upload",
+        "import",
+        "enable",
+        "disable",
+        "revoke",
+        "grant",
+        "bind",
+        "unbind",
+        "publish",
+        "approve",
+        "reject"
+      ],
+      "zh": [
+        "删除",
+        "删",
+        "修改",
+        "更新",
+        "编辑",
+        "移除",
+        "取消",
+        "关闭",
+        "重置",
+        "清空",
+        "注销",
+        "兑换",
+        "申领",
+        "重绑",
+        "转移",
+        "提交",
+        "保存",
+        "新增",
+        "创建",
+        "上传",
+        "导入",
+        "启用",
+        "禁用",
+        "撤销",
+        "授权",
+        "绑定",
+        "解绑",
+        "发布",
+        "审批",
+        "审核",
+        "拒绝",
+        "写入",
+        "下单",
+        "支付",
+        "退款",
+        "退货"
+      ]
+    },
+    "no_surface_declaration": {
+      "_desc": "E3b 契约。矩阵若既无写端点行、也无显式「无此攻击面」声明 → WARN。理由：无写面资产的「越权/CSRF/竞态不适用」是**结论**，不是跳过；不显式声明则「站点真的没有写端点」与「我漏测了写端点」在校验器眼里完全一样，漏测无法被区分。",
+      "keywords": [
+        "无写端点",
+        "无此攻击面",
+        "结构性不存在",
+        "攻击面不存在",
+        "不适用",
+        "no_write_surface",
+        "not_applicable",
+        "n/a"
+      ],
+      "rules": [
+        "声明行同样必须带证据指纹（如「已枚举全部端点均为 GET」的一次 packetList req# 或 curl）",
+        "无证据的「不适用」视为掩盖漏测，判 FAIL"
+      ]
+    }
+  },
+  "state_machine": {
+    "_desc": "coverage.md 逐资产段的第二段：多步流状态机（高价值必填）",
+    "node_format": "节点名(状态码/业务态)",
+    "edge_format": "A --(触发动作/参数)--> B",
+    "rules": [
+      "跨 ≥2 边的组合路径必须列出并逐条给结论",
+      "同 token 连调两次（token 重用 CWE-640）与写后读归属篡改为强制路径",
+      "不可见边标 not_tested(端点不可见)，不得留空",
+      "只画在上下文不落盘视为未做（CP4 门禁）；E11 执行启发：段非空但单行且无 req#/curl 证据 = 只画未测，WARN——已执行行必须带 req#"
+    ]
+  },
+  "out_of_template": {
+    "_desc": "coverage.md 逐资产段的第三段：CP5 模板外发散，防模板锚定",
+    "columns": [
+      "对象/流",
+      "来源",
+      "假设",
+      "业务推理链",
+      "状态"
+    ],
+    "source_enum": [
+      "§0.5",
+      "逻辑_vuln§0",
+      "mobile_logic_vuln§0",
+      "non-web§3.5",
+      "表外",
+      "业务直觉",
+      "通道A",
+      "通道B",
+      "A",
+      "B"
+    ],
+    "state_enum": [
+      "待验证",
+      "验证中",
+      "已证实",
+      "已排除",
+      "需账号",
+      "需真机",
+      "无效(工具未覆盖)",
+      "已暂弃"
+    ],
+    "quality_gate": {
+      "_desc": "P1-⑦：CP5 质量判据，脚本据此判是否为凑数条目",
+      "required": [
+        "业务推理链非空且 ≥20 字（须写成因果句，因→果，不能只写类名）",
+        "来源须在 source_enum 内；标 B 或「业务直觉」须是业务语义推理而非 A 式特征匹配",
+        "来源为「表外」时须含资产特有业务对象（钱/券/库存/订单/邀请/提现/返利…）——只写越权/注入/未授权类通用名的条目判疑似路线图已覆盖项误标表外（WARN）；「业务直觉」等价通道 B，不判表外嫌疑"
+      ],
+      "reject_patterns": [
+        {
+          "pattern": "^待验证$|同上|与上条相同|换参数|常规测试|模板没有$",
+          "why": "无推理链或纯占位"
+        },
+        {
+          "pattern": "^(测|试|验证|检查).{0,12}(越权|注入|绕过)$",
+          "why": "只有动作没有业务因果，如「测试越权」"
+        },
+        {
+          "pattern": "^(其他|剩下|全部|等等|其他业务)$",
+          "why": "泛指占位，非具体对象"
+        }
+      ],
+      "anti_cheat_note": "「推理链凑字数」比无条目更危险——它骗过门禁却污染判断。故质量门禁只要求具体业务因果句，不接受模板化长句；若怀疑凑数，抽检其是否指向模板未列的具体对象/流。"
+    }
+  },
+  "untested_reasons": {
+    "_desc": "coverage.md 逐资产段的第四段：未测原因，§6 报告门禁第 6 项的数据源。**「原因」列是报告分档的输入**——同一份「没测」在报告里要变成「为什么没测」，归类走 `ledgerlib.classify_untested_reason`（`count_reason_buckets` 是唯一分桶入口，`verify_ledger` 摘要行与 `gen_report` 分档表共用），按语义归类而不要求字面枚举：`need_credential`/`endpoint_invisible`/`redline`/`deferred`/`no_source`/`unreachable`/`waf`/`rate_limited`/`out_of_scope`/`structural`/`already_tested`；归不出的落 `unknown` 并由 S33 WARN。`reason_enum` 是推荐写法（写出来即命中），自然语言亦可，只要能被归到其中一种处境。",
+    "columns": [
+      "端点",
+      "态",
+      "原因"
+    ],
+    "state_enum": [
+      "not_tested(端点不可见)",
+      "blocked(需凭证)",
+      "限流暂弃",
+      "out_of_scope(超出授权范围)"
+    ],
+    "reason_enum": [
+      "redline_readonly",
+      "not_automated",
+      "no_tooling",
+      "platform_mismatch",
+      "skipped_unreachable",
+      "out_of_scope",
+      "need_credential",
+      "waf_blocked",
+      "rate_limited"
+    ],
+    "reason_desc": {
+      "redline_readonly": "该动作须改/删他人真实数据、越过红线（§0.2）；写端点的非破坏性鉴权探测（OPTIONS/HEAD、错参 id、对自已名下数据操作）合规，不记此因——红线禁的是改删他人数据，不是禁止测写接口",
+      "not_automated": "playbook 存在但本工具未集成",
+      "no_tooling": "云/IoT/固件/二进制/AD/供应链/智能合约/桌面无底座",
+      "platform_mismatch": "web 资产不测安卓类（或反之）",
+      "skipped_unreachable": "主机不可达",
+      "out_of_scope": "授权外（第三方域/非授权资产）",
+      "need_credential": "缺登录态/角色/设备/配额",
+      "waf_blocked": "WAF 拦截无法判别",
+      "rate_limited": "限流退避后仍不可达"
+    },
+    "rules": [
+      "态以四个未测态状态词开头即可（not_tested/blocked/out_of_scope/限流暂弃），括号内写具体原因（如 not_tested(无第二账号)）；禁止「已测无问题」等安全态——E6 要求原因表状态列以未测态词开头，且对象行名与矩阵行名逐字对齐（前缀匹配）",
+      "态只能是四种未测态之一；不得写「已测无问题」等安全态",
+      "blocked(需凭证) 必须写明缺哪种凭证（账号/角色/设备/配额），作复测交接依据",
+      "out_of_scope(超出授权范围) 必须写明超出边界何处（第三方域/非授权资产），便于移交；——它不是「没测」也不是「没凭证」，而是测不了也不该测",
+      "限流暂弃 必须写卡点与重试条件",
+      "本段与矩阵格状态必须一致：矩阵里 blocked 的格子在此必须有条目"
+    ]
+  },
+  "class_ledger": {
+    "_desc": "轨道一：每资产 tested / not_tested 类台账",
+    "tested_format": "tested:<类>|<playbook名>|<结果>",
+    "not_tested_format": "not_tested:<类>|<playbook名>|<reason枚举>",
+    "universe": "§3.2 E 列 44 个可测实体 playbook（指针与已禁用项不进台账）",
+    "separator_contract": {
+      "canonical": "竖线 `类|playbook|结果`——schema 契约，SKILL.md 示例与模板一律用竖线",
+      "tolerated": "箭头 `类→playbook→结果` 容错解析（E8 WARN 提示改竖线），verdict 一律取**末段**（两段式/三段式通用）",
+      "why": "箭头是 markdown 表格易碎符且与正文混排；实测历史台账全用箭头导致 E8 解析 0 条、统计消失——容错保数据不丢，WARN 保口径收敛"
+    },
+    "rules": [
+      "tested + not_tested 的并集须等于该资产适用类全集",
+      "不适用必须写 not_tested + reason，不得静默消失",
+      "reason 不得为空",
+      "verdict 取末段：`sql-injection|sqli-sql-injection|confirmed` 与 `sqli→sql-injection→confirmed` 都判 confirmed",
+      "playbook 名须 ∈ 真实 playbook 集（~/.workbuddy/skills 目录名 + 路线图文件 logic_vuln/mobile_logic_vuln/non-web-targets-methodology）——E21 校验，名不在集内 WARN；三段式取第二段，两段式取第一段。形态守卫：仅当该段整体是纯 ASCII 标识符（^[a-z0-9][a-z0-9._-]+$）才核对，含空白/CJK/斜杠的段视为类名描述跳过（真实两段式台账首段常是 `check_access_key 枚举 oracle` 这类中文类名，误判会产假 WARN）"
+    ]
+  },
+  "baseline_gate": {
+    "_desc": "E14：靶子行为基线五要素落盘（[x] 资产的 C 阶段前置过程强控）。根因：无基线时误报/漏检无法归因——WAF 形态、限流阈值、错误页、登录门控、两路基线缺任一，D 阶段验收的「安全」结论不可信。",
+    "elements": [
+      {
+        "name": "WAF 形态",
+        "keywords": [
+          "WAF",
+          "waf",
+          "拦截",
+          "blocked by"
+        ]
+      },
+      {
+        "name": "限流阈值",
+        "keywords": [
+          "限流",
+          "rate limit",
+          "429",
+          "频次"
+        ]
+      },
+      {
+        "name": "错误页形态",
+        "keywords": [
+          "错误页",
+          "error page",
+          "500",
+          "异常页"
+        ]
+      },
+      {
+        "name": "登录门控",
+        "keywords": [
+          "登录门控",
+          "login gate",
+          "重定向登录",
+          "302 登录"
+        ],
+        "strict": "「登录门控」须显式短语或与登录态同行共现——泛泛的「认证」不算"
+      },
+      {
+        "name": "两路基线",
+        "keywords": [
+          "两路",
+          "双通道",
+          "repeater 直连",
+          "浏览器导航",
+          "sendInPage"
+        ],
+        "why": "curl 直连与浏览器导航行为不同（headless/JS 挑战/UA 过滤），单路基线的 SAFE 结论可能只在另一路成立"
+      }
+    ],
+    "rules": [
+      "C 阶段动手前落盘（写进 coverage.md 或资产 note），[x] 门禁时校验",
+      "缺任一要素 WARN（不 FAIL——轻量资产可降规模，但必须可见）"
+    ]
+  },
+  "evidence_gate": {
+    "_desc": "M7 证据门禁：脚本可校验的最小要求",
+    "fingerprint_regex": "(req#[0-9]+|reqhash:[0-9a-f]{6,}|sha256:[0-9a-f]{6,}|curl\\s+[\"'-])",
+    "_strict_note": "v1.5 起 E4/D0 口径统一：SAFE/VIOLATED 格判定用严格指纹——须 **`req#N` 与 `sha256:`/`reqhash:<≥6hex>` 同现**（成对，裸 req#N 或裸 hash 都不算）**或含 curl 命令块**（`curl \"URL` / `curl -X…`，散文提「curl 复测过」不算块）；裸 req#N 无 hash 不可重放、裸 hash 无 req# 不可追溯，均判 FAIL。fingerprint_regex（宽松）仅用于 E10 存在性轻检与 D0 行级提取；E4 按格判定更严，同行别的格有 hash 不救本格。",
+    "rules": [
+      "每个非「未测」格必须含 fingerprint_regex 命中",
+      "门禁过资产时随机抽 ≥1 格由独立步骤重放，hash 不符判假填并打回重测",
+      "纯文字结论（如「已验证安全」）无效，视同未测",
+      "evidence.export 落盘 .txt 或 .json 均计入 E13 孤儿指纹对账；json 导出响应哈希字段为 respSha256，但 **D2 漂移核对基准优先级 = fpLine 内 hash → respSha256 → reqHash**——台账惯例照抄 fpLine 的请求级 `reqhash:`（16 位），若以 respSha256 为唯一基准，合规引用会被误判「漂移」；`_hash_match` 做前缀容错（16 位截断 vs 64 位完整），「请求级引用对响应级漂移不可见」降级为 WARN。",
+      "**D4 导出内部自洽**：核对 `reqId ↔ fpLine req# ↔ reqHash/respSha256` 互印——治 E13 白名单「手编合规命名+结构照样进、双方皆假双双过」的根本盲区（json 导出可能外包 JSON-RPC `result` 信封，`_unwrap_export` 自动解包）。",
+      "**跨导出撞号**：目录模式下同 `req#` 两导出 hash 不同 → FAIL——`req#` 跨会话各自从 1 重编会串台；用 `sessionId`/`tabId` 隔离，或每轮/每标签独立导出文件。",
+      "E13 证据源白名单：只信**命名含 evidence/export/证据 的文件**，或**内容结构是导出的文件**（json 含 items/evidences/records 非空数组或 fpLine；txt 非空行多数含 req#/curl）；其余含 req#N 的文件一律忽略并在输出中列名——曾发生把 api_dump.json 当证据源导致孤儿指纹全判 PASS 的污染",
+      "全角归一：指纹文本先做 `：`→`:`、`＃`→`#` 归一再判定（E4/D0 同口径）"
+    ]
+  },
+  "report_handoff": {
+    "_desc": "§6 报告门禁第 6 项：coverage.md → sec-report 覆盖声明的映射。第 5 类「超出授权范围」——此前该状态在报告里无表达，agent 只能把它并入「需凭证」或塞进散文，导致 SRC 收到不完整的状态说明。",
+    "sections": [
+      {
+        "report_section": "已验证安全",
+        "source": "矩阵 SAFE 格 + 证据指纹",
+        "aggregation": "可聚合计数"
+      },
+      {
+        "report_section": "端点不可见",
+        "source": "untested_reasons.not_tested(端点不可见)",
+        "aggregation": "须逐条列端点"
+      },
+      {
+        "report_section": "需凭证未测",
+        "source": "untested_reasons.blocked(需凭证) + reason",
+        "aggregation": "须逐条列端点与缺失凭证"
+      },
+      {
+        "report_section": "限流/暂弃",
+        "source": "untested_reasons.限流暂弃 + 资产待办清单 [~]",
+        "aggregation": "须写卡点与重试条件"
+      },
+      {
+        "report_section": "超出授权范围",
+        "source": "untested_reasons.out_of_scope(超出授权范围) + reason",
+        "aggregation": "须写明边界位置（第三方域/非授权资产）及建议移交对象"
+      }
+    ],
+    "anti_false_safety": "禁止把未测揉成一句「已覆盖」或只报阳性——报告里「没测」「测不了」必须和「安全」一样显眼"
+  },
+  "machine_checks": {
+    "_desc": "verify_ledger.py 各机检项（E0-E25+E3b，共 27 项）的判定口径契约——与脚本实现同源，改文档契约前先回读脚本实际判定（文档与机检各写各的口径是漂移根因）。",
+    "E0": "标题层级/段识别：'### ' 须识别为资产段（含「授权矩阵」或以 host 开头）或子段（序列/状态机/模板外/未测原因/类台账/系统性横向类），H2 不作分隔符（WARN）",
+    "E1": "三文件存在（资产待办清单.md / coverage.md / 预判文件）",
+    "E2": "资产状态枚举 + note 非空 + 清单↔coverage 段一对一（缺段=段级检查被静默跳过，只核「资产」行）+ 清单须有「优先级」列（A′ 分诊阶段制品，缺失 WARN）+ 行类型（可选「行类型」列，缺省=资产）：**集群行标 [x] 判 FAIL**（批量结论不得计入单台覆盖），维度行可 [x] 但不计入资产计数，无该列时 WARN 提示",
+    "E3": "写端点在「他人」列须有结论（中英文写动作词表）",
+    "E3b": "无写端点/无此攻击面须显式声明 + 带证据指纹",
+    "E4": "矩阵 SAFE/VIOLATED 格须含完整可重放指纹：req#N 与 sha256/reqhash:<>=6hex> 同现，或 curl 命令块（裸 req#N / 裸 hash 均 FAIL）；与 evidence_recheck D0 同口径",
+    "E5": "首 token 非规范状态词一律 FAIL（正向白名单：SAFE/VIOLATED/not_tested/blocked/out_of_scope/限流暂弃/未测）",
+    "E6": "未测原因段与矩阵一致（格↔因粒度对齐：含未测格的对象行须在原因段有对应条目；E3b 第三态/无写面声明行「行名即原因」且须附证据指纹，豁免不重复索要）",
+    "E7": "CP5 表外条目质量门禁（[x] 缺/空段=FAIL，非 [x]=WARN；推理链因果连接词 + 表外真伪启发）",
+    "E8": "类台账 tested/not_tested reason 非空（竖线为契约分隔符；箭头格式容错并 WARN）",
+    "E9": "[x] 门禁凭证齐全 + 预判文件零校验（缺/空文件=FAIL；高价值通道B<3=FAIL、普通通道B=0=WARN；VIOLATED 未回填=FAIL）；聚合全部预判文件；B 按假设 URL 归属逐资产统计",
+    "E10": "证据指纹形态自检（req#/sha256/curl 格式合规）",
+    "E11": "[x] 资产「序列/状态机」段非空（段非空但单行且无 req#/curl → WARN「只画未测」）",
+    "E12": "[x] 资产须有「能力升级轮回访」行（跳过型否定句免疫）",
+    "E13": "台账 req#N ↔ evidence 导出交叉核验（证据源判定与 evidence_recheck D1 共用 looks_like_evidence 单一实现；孤儿指纹/张冠李戴 FAIL）",
+    "E14": "[x] 资产靶子行为基线落盘；类型分派——网页流查 WAF 形态/限流阈值/错误页/登录门控/两路基线，安卓流查 Root-越狱态/明文-pinning/组件暴露面/存储-日志面",
+    "E15": "未测占比上限（类维度 >1/3、高价值 >1/4；矩阵维度 >1/2，且只在「可判定格」上算——角色不适用空白剔出分母）→ [x] FAIL / 非 [x] WARN；**两个维度同口径豁免**：未测条目**全部带实质归因**（≥8 字自解释 / 括号理由 / 证据指纹；`reason:需凭证` 这类空壳归因**不豁免**）+ 至少一条已测（零已测类不豁免——未开工≠结构性不可达）→ 免比例判定（OK/INFO）；豁免**仅限非 [x]**（[x] 是「测透」完成态声明，结构性未测过半仍不得标 [x]，最高只能标 [~]）；裸「未测」或零已判定格不豁免；少记账防线：条目 <3 WARN、零条目 [x] FAIL、universe<4 免比例判定但显式提示",
+    "E16": "授权范围守卫——资产待办清单.md 头部须有「授权范围/授权边界/授权域/授权标的」行，其中列举的域/IP 构成授权 token 集；每个**已入账**资产（[x]/[~]/[!]/[R]/[T]）的 host 须落在 token 集内（**仅** exact 或点号分隔的真子域；子串包含不算——`notcorp.example.com` 不得因尾缀是 `corp.example.com` 而放行），越界 FAIL（违红线 #1）；[ ] 待测越界降 WARN；无该行 WARN",
+    "E17": "CP6 系统性横向类段——资产须有一节「系统性横向类（CP6）」且 ≥4 条结论行；类型分派：网页流逐类交代 CORS 反射凭据/SSRF/越权读配置/批量枚举-导出，安卓流逐类交代 组件暴露/WebView-JSBridge/存储/网络明文-pinning；[x] 缺段或行数 <4 FAIL、其余中间态（[~]/[!]/[R]/[T]）WARN、[ ] 静默；关键词未覆盖 WARN",
+    "E18": "CP7 第二身份证据——「他人」列出现结论时，资产段内须有 abTest/session.save/双账号 等第二身份痕迹；VIOLATED 无证据 FAIL（越权结论必须能指名两个身份），SAFE 无证据 WARN（匿名会话的 403 ≠ 他人态安全）；「他人」列无结论则静默",
+    "E19": "写端点格方法标记 + 指纹复用矛盾——①写端点行的结论格未声明方法（curl -X / 方法:X / X /path）WARN；②同一指纹（req#/reqhash）被多格引用且声明方法互斥 FAIL；③同一指纹被 ≥4 格引用 WARN（一格一请求原则）；完整指纹↔方法核对需 secbrowser export 增 method 字段（上游需求，见 known-issues #53）",
+    "E20": "findings.md 结论文件门禁——finding 行引用 req# 但无 sha256/reqhash（严格指纹同 E4/D0）FAIL；findings 引用的 req# ∉ coverage 引用的 req# 集 FAIL（结论挂到未入账证据）；coverage 有 VIOLATED 但 findings 无任何 finding 条目 FAIL；coverage 有 VIOLATED 但缺 findings.md WARN",
+    "E21": "类台账 playbook 名有效性——三段 `类|playbook|结果` 取第二段、两段 `playbook|结果` 取第一段；名不在已知集（~/.workbuddy/skills 目录名 + 路线图文件）WARN（宁松：新 playbook 先告警提示更新白名单）",
+    "E22": "清单「级别」列 ↔ coverage 段头 [tier] 一致性——两处 is_high_value 判定不一致 WARN（E15 高价值门槛取清单列，段头是给读者看的，漂移会让门禁档位与读者理解不一）",
+    "quick_mode": "结构存在性 + E3b/E4/E5/E9/E10/E13（含假证据拦截）；E6/E7/E11/E12/E14/E15/E16/E17/E18/E19/E20/E21/E22/E23 不跑；结论不得作交付门禁",
+    "E23": "工具产出的候选须回浏览器复验（§3.1 工具择机判据第三步的机器化）：判据为**行级形态**——①「工具产出候选」= 同一行出现 CLI 工具名（词边界）且有未被否定的阳性标记（命中/疑似/发现/检出/可注入…；「未跑 sqlmap」「sqlmap 未发现注入点」不算）；②「已复验」= **资产段内**存在浏览器取证 `req#N`（工具自身产出不含 req#，那是 secbrowser 侧 packet id；段级而非行级——工具说明常在备注行、req# 在矩阵格）。**工具阳性=候选，终判权在浏览器**——`sqlmap --curl` 的 curl 块能过 E4 严格指纹门禁，故须另设本项拦截「工具阳性直接落库」。分级：`[x]` FAIL / 非 `[x]` WARN",
+    "E24": "CP5 表外条目「已证实/部分证实」须带**可追溯落点**（结论可被第三方复核）：四条通路——①状态文内 `F-NNN` 引用且该 finding 真实存在；②「假设」列挂的假设 id 已被某 finding 的「关联假设」列引用（CP5 与假设是同一形态的两个载体，假设列是连接位）；③状态文内 `req#N` 可重放号（证据级落点，不必是 finding）；④严格指纹（`req#N` 与 `sha256/reqhash` 同现）或 curl 块。**只判可追溯性，不判「是不是漏洞」**——CP5 的「已证实」含加固/低危/观测事实（nginx 版本泄露、token 存 localStorage…），这类本就不该被要求产生 finding；判据若绑死 finding 会对真实台账产生结构性 FAIL。分级：`[x]` FAIL / 非 `[x]` WARN",
+    "E25": "类台账 `tested` 条目须带**可复核证据锚点**：`tested` 是「该类已测」的记账声明，且直接计入未测占比的分母（E15 的 `universe = tested + not_tested`）——声明无从复核则分母被撑大、未测占比被压低，E15 算得再准也是算一份自述数字（记账层的「测过=安全」幻觉）。判据与 S27 对假设「已排除」**同一原语** `hyp_has_action_anchor`（`req#N` / 严格指纹 `req#N`+`sha256|reqhash` 同现 / curl 块）；只写「已排除（理由）」算不出是哪次请求得出的结论。`not_tested` 不在此判（归因由 E8 的 reason 管）。每资产聚合一条。分级：`[x]` FAIL / 非 `[x]` WARN",
+    "E26": "族扫冒充逐台深测：从探针/证据导出（sec_todo 一层 *.json + probe/ 子目录，`ledgerlib.probe_url_pairs` 唯一读取实现）反算「≥5 台 host 路径集合完全相同且 ≤12 条路径」的族扫簇（`ledgerlib.family_clusters`，阈值 FAMILY_MIN_HOSTS=5/FAMILY_MAX_PATHS=12，与 S38/覆盖分层反算三处共用同一原语），簇内 host 出现在**单台 [x] 资产行**即 FAIL——族扫结论对整族有效但不是逐台深测，应在清单以「集群」行聚合（行类型=集群，最高 [~]）或各给本机专属矩阵与可重放指纹。无探针导出时判据不可达：显式 WARN「未判 ≠ 通过」，不凭空判 FAIL（[x] 证据落盘由 E13 单管）。不依赖 coverage.md，故不进 COVERAGE_REQUIRED_CHECKS"
+  },
+  "s_checks": {
+    "_desc": "结构化台账不变量（`scripts/ledgerlib.py` 的 `validate`，S1–S37）+ `verify_ledger.py` 的 S0。与 E 段并列：迁移期两者并行、语义重叠处各报一次（非重复缺陷）；**E ⊆ S 覆盖对等**由 `scripts/verify_parity.py` 证明——对等成立前 E 段不得退役，否则即门禁真空。**真相源是代码**：本表键集合由 C14 与脚本实际报出的编号集合核对，新增 S 项须同步本表。完成度类 S9/S10/S11/S12/S13/S14/S16/S18/S19/S20/S21/S26/S27/S28/S29/S30/S31/S32 按资产状态分级：[x] → FAIL、其余已入账状态 → WARN（文案自带「标 [x] 前必须补齐」）、[ ] → 静默。",
+    "S0": "渲染漂移守卫：四份派生制品须逐行等于 render(ledger.json)（去空行/尾空白/粗体后比对）——手改 Markdown 即与真相源脱节，须跑 ledgerlib.py render 重新生成",
+    "S1": "结构与必填：schema 标识 / authorized_scope 非空 / assets 非空 / host·type·tier·status 齐（priority 仅当清单有「优先级」列） / host 唯一 / status ∈ STATUS_MARKERS / tier ∈ TIERS",
+    "S2": "状态枚举：矩阵格状态须 ∈ SAFE/VIOLATED/四种未测态/未测（声明行首格是声明文本而非状态词，豁免）",
+    "S3": "已判定格指纹：标 SAFE/VIOLATED 的格须带**严格指纹**（req#N 与 sha256/reqhash 同现，或 curl 块）",
+    "S4": "写端点三态出口：「他人」列须给结论，或声明「无写端点（结构性不存在）」/「写端点（未登录不可达·写面未知）」并附指纹；**「无结论」判定域＝全部未测态**（not_tested/blocked/out_of_scope/限流暂弃/未测/空白）——**不是中文字面「未测」**：规范态 `not_tested` 须一并计入，否则裸未测被静默漏判（判据的比对域 ≠ 状态词的规范形态）；未测态**带实质归因**者（括号理由/证据指纹/≥8 字自解释，与 S8/E15 同口径共用 `class_entry_has_substance`）豁免，归因空洞者 FAIL",
+    "S5": "未测原因承接：显式未测态的行须有「未测原因」条目；blocked 须写缺哪种凭证（空白格不计——那是结构性 N/A）",
+    "S6": "类台账：playbook 名须 ∈ 真实 playbook 集、not_tested 须有 reason、派生视图 ↔ 原文 segs 一致",
+    "S7": "授权范围守卫：host 须落在 authorized_scope 内（exact 或点号分隔真子域）；已入账状态越界一律 FAIL（红线 #1）",
+    "S8": "覆盖率上限：类维度 not_tested 占比（高价值 1/4、标准 1/3）与矩阵维度未测格占比（1/2）；**两维度同口径豁免**（判据原语 `cap_class_profile` / `cap_matrix_profile` 与 E15 共用）：未测条目全部带**实质**归因（空壳归因不豁免）+ 至少一条已测 → 免比例判定；豁免仅限非 [x]；universe<4 免比例判定但 [x] 资产显式提示",
+    "S9": "靶子行为基线：按资产类型分派要素（网页流 WAF/限流/错误页/登录门控/两路基线；安卓流 Root/明文·pinning/组件暴露/存储·日志），缺要素或条目无值即报",
+    "S10": "系统性横向类（CP6）：按类型分派四类、逐类交代 + 条数下限（不足 = FAIL/[x]）；比对域**拆两半**：结构化行按 `cls`/`target` 判「该类是否被交代」（**不套否定句免疫**——门禁要求「不适用也记 not_tested+reason」，而 SKIP_NEG_RE 含「未做/未跑」，套上去会把合规写法整行吞掉，形成「照契约写永远清不掉 WARN」）；段内散文仍走带否定句免疫的 `kw_hit`。类名关键词未覆盖一律仅 WARN（类名是自由措辞，提到 FAIL 会把换称当漏测误杀）",
+    "S11": "序列/状态机：段内无任何内容（表行或散文）= 缺段；段内单行且无 req#/curl = 「只画未测」WARN",
+    "S12": "CP5 表外条目质量：来源须 ∈ 枚举、推理链须为因→果因果句（≥20 字、非占位、含资产特有业务对象）",
+    "S13": "预判凭证：高价值 ≥3 条 / 普通 ≥1 条通道 B 假设（**簇级假设计入配额**——「这几台共用一个认证网关」写在簇上，每个成员共享这条业务语义推理）；标 B 而文本似 A 式特征匹配仅 WARN",
+    "S14": "能力升级轮回访：标 [x] 须有「能力升级轮回访」行（勘探能力升级后须回头复测已收资产）",
+    "S15": "证据交叉核验：台账引用的 req# 须全部见于证据导出（孤儿指纹 = 结论挂在不存在的证据上）",
+    "S16": "第二身份证据（CP7）：「他人」列的 VIOLATED/SAFE 须有跨身份证据（他人列给结论却无第二身份 = FAIL）",
+    "S17": "写端点格方法标记 + 指纹复用矛盾：写端点结论未声明 HTTP 方法 WARN；同指纹多格引用方法互斥 FAIL",
+    "S18": "findings 结论闭环：finding 引用 req# 须带严格指纹、req# ⊆ 台账 req# 集；有 VIOLATED 格而快照缺失 WARN / 空壳 FAIL",
+    "S19": "假设命中率闭环（假设 ↔ finding 双向可追）：①每条假设须终结——结论态由原始 `status` 现场分类（`classify_hyp_outcome`：partial > not_tested(显式声明) > untestable > refuted > confirmed > open，形态守卫防 `未验证`/`未命中`/`部分证实` 互相吞并），裸「未验证/待验证」= open，`[x]` → FAIL；②命中（confirmed/partial）须有 finding 承接（正向 `F-NNN`/`finding_id` 或反向「关联假设」列），引用不存在者 FAIL；③finding 的「关联假设」不得留空（填 id 或显式 `—`）；散文式预判无状态列 → 一条 ledger 级 WARN（命中率不可计算）。原始 `status` 原样存储（无损回放）。**非命中结论的可信度判据（refuted 须可重放锚点 / not_tested·untestable 须归因）在 S27**，本项不再重复判。**簇级假设同判据按簇执行一次**（`_check_hyp_closure` 与资产级共用；编号跨作用域唯一——簇级与资产级相撞会使命中率合计重复计入；任一成员已标 [x] → 该簇按 FAIL 判）。**链式假设（`chain` 字段，缺口 J）须整链终结**——任一环节 open ⇒ 整链当 open，半链不可当结论（防拆链充数）；`hit_rate` 另报 `chain_hit_rate`（整链全环节命中才算），与 headline 命中率并行给出「该链是否真闭环」信号",
+    "S20": "共享面簇（跨资产系统性面）：①成员须是真实资产（声称的簇必须由清单内主机组成）②簇缺 kind / 结论为空 / 结论为 SAFE·VIOLATED 而无严格指纹 → FAIL，kind 不在枚举 或未测态无归因 → WARN；③**簇级测一次、成员须继承**——簇已判定而无成员标注 `inherit:<簇名>` → WARN（否则同一共享面在每台主机重复测）；④**从证据反推**：同一响应体哈希跨 ≥2 主机出现且**路径相同**、且该哈希在**每台参与主机上只对该路径出现**（非万能兜底页）、非退化哈希（空体 `e3b0c442…`）与 `failed` 条目 → WARN 促声明簇；已在簇内的主机组合不重复索要；⑤**出口穷尽（CP8「未判」须可见）**：公网资产 <2 → PASS 不适用（单主机不成跨资产共享面）· 有簇 → PASS 已逐簇校验 · 无簇但 note 写明「非同簇/无共享面」（否定表述＝核查结论）→ PASS 已核查 · 无簇且无任何核查痕迹 → WARN「CP8 未判（不是无共享面）」并给两种收尾（声明簇 / note 写非同簇及依据）。此前三者都不成立时零输出，「已核查确实无共享面」与「压根没做 CP8」在输出上完全等价",
+    "S21": "种子包「该有而没写」（第 ③/⑧ 条）：按 scope×tier 路由到该资产的种子（references/hyp_seeds.json：generic 全资产；infra 逐种子 `label_kw` 命中 `type_label`；web 横向类对全部 HTTP 面生效、业务形态类只对非 infra 标签资产；移动端按 `type=mobile_special` 或标签关键词），其形态**既无假设写过、也无显式 not_tested/untestable 声明**（`seed_covered`：kind 组件归一全等命中别名集，或状态文出现该形态别名）→ WARN。仅 WARN 不 FAIL：种子是联想起点不是清单，表外猜到同样有效；旧台账点亮是 honest 信号（不修旧账换绿）",
+    "S22": "假设 URL ↔ 资产/授权域交叉核对（缺口 E）：假设 `URL` 列的**主机**既非本资产、也不在台账任一资产 `host`、也不在 `authorized_scope` → WARN（疑似 CP1 资产枚举漏掉该主机，须先回 CP1 补登再预判，否则假设挂无主资产、S13 配额/命中率闭环失真）。用 **host 作用域**而非字面路径匹配（字面路径匹配在 src9 爆 9 假阳：假设 URL 用 glob `{robots.txt,.git/config}`/`*.js` 而端点矩阵行是描述性文本）——沿用 E15：假阳噪声比静默漏报更贵",
+    "S23": "近重复假设门禁（缺口 F）：同主机 + 归一 `kind` 全等 + URL 路径归一后相同/前缀 → WARN（疑似把一条假设拆两行凑覆盖率）。仅 WARN 不 FAIL：同形态同路径两行可能是对「不同通道/入参」的合理拆分，但多数情况是充数，点亮由人判。实测 pika39 仅 1 对、其余台账 0",
+    "S24": "假设理由下限（缺口 G）：`rationale` < 10 字 → WARN（逼出因果链，防关键词/单形态名充数——写不出因→果就说明这条假设是套模板而非真想清楚要测什么）",
+    "S25": "工具产出的候选须回浏览器复验（结构化路径，与 E23 **同判据**：判据原语共用，本段只把结构化资产还原成行后交给它）——`cli_tool_candidate_lines` 判「工具产出候选」、`cli_browser_fp_lines` 判「段内有浏览器取证 req#」。分级：`[x]` FAIL / 非 `[x]` WARN",
+    "S26": "CP5 表外条目「已证实/部分证实」须带**可追溯落点**（结构化路径，与 E24 **同判据**：判据原语 `cp5_trace_anchors` + `findings_index` 共用，两段喂同构索引）——四条通路：①状态文内 `F-NNN` 引用；②「假设」列挂的假设 id 已被某 finding 的「关联假设」列引用；③状态文内 `req#N` 可重放号；④严格指纹或 curl 块。**只判可追溯性，不判「是不是漏洞」**（加固/低危/观测事实本就不该产生 finding）。与 harvest_cp5 的「已落 finding」门槛分层：前者是可复核性门禁，后者是路线图升级资格。分级：`[x]` FAIL / 非 `[x]` WARN",
+    "S27": "假设结论 ⇄ 测试动作对等（与 S19 分工：S19 管「结论有没有、命中落没落地」，本项管「结论声称的状态有没有测试动作留痕」）。①声称**测过**（refuted=已排除/已证伪）须带**可重放锚点**——`req#N`（packetDetail 直取、可重放）或严格指纹（`req#N`+`sha256/reqhash` 同现）或 curl 块；只写响应码/理由（`已排除（405）`）无法复核是哪次请求得出的结论，裸响应哈希不可追溯（手编 12 位假 hash 曾穿过全链），**工具阴性亦非结论**（§3.1：工具阳性=候选、终判权在浏览器）。②声称**没测**（not_tested/untestable）须写清阻在哪（`hyp_has_attribution`：括号理由/冒号/≥8 字/证据指纹）——否则「少测」与「业务不适用」在台账上不可区分（同 S6 类台账 not_tested 须 reason）。③confirmed/partial 不在此判：finding 侧指纹由 S18 保证、承接由 S19② 保证（同一事实不存两处）。判据原语 `hyp_has_action_anchor` / `hyp_has_attribution`。分级：`[x]` FAIL / 非 `[x]` WARN；簇级假设同判据按簇执行一次④**「类」列 ⇄ 类台账对等**（假设是否**被执行**）：假设表带「类」列时，`refuted` 的假设须在该资产类台账里有**同名 `tested:` 条目**（类名按表面归一等值匹配，匹配键由 `class_name_index` 生成——同一资产内出现 ≥2 次的 token 视为共享标识不入索引，堵「拿 `logic_vuln` 当类名一次匹配全类」）；类台账把同一类记为 `not_tested` 而假设判「已排除」= **同一事实两处矛盾**，判 FAIL/WARN。分级不溯旧账：**无「类」列**（历史台账）→ 每个有 `refuted` 假设的资产 1 条 WARN「链路不可机检」，既不许 PASS 也不许沉默（第 13 条纪律）；类在类台账查无同名条目 → 仅 WARN（命名差异是常态，机器不做族归类猜测）；`[x]` 有列但该行空 → FAIL。判据原语 `class_name_index` / `_check_hyp_class_link`。",
+    "S28": "类台账 `tested` 条目须带**可复核证据锚点**（结构化路径，与 E25 **同判据**：判据原语 `class_tested_unanchored` + `hyp_has_action_anchor` 共用，条目构造器 `class_entries` 与 S8 共用）。理由：`tested` 直接计入未测占比分母，无锚点则分母不可复核 → 覆盖率虚高。`not_tested` 不在此判（S6 管 reason）。每资产聚合一条。分级：`[x]` FAIL / 非 `[x]` WARN",
+    "S29": "finding 的分类坐标须为**机器可消费形态**（`scripts/ledgerlib.py` 的 S29）：`CWE` 列须为 `CWE-<数字>`（多个用 `、` 分隔），`CVSS向量` 列须为**完整向量**（`CVSS:3.1/…` 或 `CVSS:4.0/…`，含该版本全部基指标）——**裸分数判 FAIL**：分数依赖具体环境、不可审计，只有向量能按同一环境重算（FIRST 口径）。无对应编号/不打分写 `—` 显式声明，留空 ≠ 声明。列不存在时不判形态（历史 8 列表往返保真），但仍提示迁列：缺 `CVSS向量` 列 → WARN（严重度只剩中文档位、跨项目不可比），CWE 仅在「类型」列已出现 `CWE-<数字>` 时 WARN（有痕迹才逼迁列）。分级：形态非法 FAIL（无条件）；缺失/缺列 WARN（聚合一条）。",
+    "S30": "finding 的**复测态**（`ledgerlib.py` S30）：值域 `未复测/未修复/部分修复/已修复/已复现` 五态不可混——回填到最近的一档就是记账错误（「因为出了别的 bug 就把原 finding 记为已修复」会让旧洞活过审计）。`未修复/部分修复/已修复/已复现` 须带可重放锚点（`req#N`+hash 或 curl 块，复用 `hyp_has_action_anchor`）；`已复现` 须显式指向旧轮（写「上轮/前轮」+ 依据）。无 `复测` 列时不判五态（首轮本无复测语义），但「状态」列里出现复测词（`已修复/已复现/部分修复/未修复/复测/回归`）→ WARN（复测结论须落独立列，写在状态列不可机检且与「已验证」混淆）。分级：值域外/无锚点 FAIL；`已复现` 未指向旧轮、复测结论塞进状态列 WARN。",
+    "S31": "**ASVS 章节覆盖**（`ledgerlib.py` S31 + `references/asvs_map.json`）：按 playbook→章映射统计覆盖，对**零覆盖**的章要求交代——类台账里记过 `not_tested(reason:…)` 即视为已交代（复用既有未测归因，不新增声明字段）；既没测也没记未测的章 → WARN 聚合一条。黑盒外部测试结构性不可覆盖的章（V1 架构/V6 存储加密/V10 恶意代码）不计缺口，但 PASS 行会列出豁免章数（不让「没提」被读成「都覆盖了」）。台账里出现未登记映射的 playbook → WARN（章节覆盖率不可算）。mobile 资产跳过（走 MASVS）。**不判全集差集**：哪一章不适用只能人判，机器只查声明有没有。",
+    "S32": "**WSTG 类目覆盖**（`ledgerlib.py` S32 + `references/wstg_map.json`）：与 S31 是**同一机制的另一个标准轴**（`std_coverage` / `_emit_std` 共用）——ASVS 按安全需求章（V1–V14），WSTG 按测试执行类目（INFO/CONF/IDNT/ATHN/ATHZ/SESS/INPV/ERRH/CRYP/BUSL/CLNT/APIT）。零覆盖类目须在类台账里以 `not_tested(reason:…)` 交代，否则 WARN 聚合一条；未登记映射的 playbook → WARN。**类台账条目全无 playbook 名时 WARN「覆盖率不可算」**——静默跳过会被读成「都覆盖了」。WSTG 面向黑盒，故 `blackbox_na` 为空：零覆盖即真缺口。mobile 资产跳过（走 MASTG）。**不判全集差集**：类目内哪些子项不适用只能人判，机器只查声明有没有。",
+    "S33": "**未测原因须可归类**（`ledgerlib.py` `classify_untested_reason` + `count_reason_buckets`）：未测态的原因写在括号注/未测原因 why/类台账 reason 里（`blocked(需会话码)`、`not_tested(红线内不落盘)`），此前两个消费者按状态词或按枚举串精确匹配分桶，同一格被读成不同原因（`not_tested(需凭证)` → 「端点不可见」、`blocked(网络不可达)` → 「需凭证」，复测交接清单于是让人去要账号）。现按**形态守卫 + 定序语义规则**统一归类（`need_credential`/`endpoint_invisible`/`redline`/`deferred`/`no_source`/`unreachable`/`waf`/`rate_limited`/`out_of_scope`/`structural`/`already_tested`），三处载体同判；分类不出的落 `unknown` 并 WARN——静默落桶等于「报告分档看起来齐全、实际数字是猜的」。`already_tested`（「匿名已测（SAFE req#43）」）与 `structural`（「无此攻击面」/`—`）是非未测原因，单列不并入未测。本项只判**可分类性**，不判原因是否属实（属实由 S5/S6/S27 管）。",
+    "S34": "**矩阵结构下限**（`ledgerlib.py` S34）：防「形同虚设的矩阵」。S1 只查 `matrix 为空`，一行的矩阵就能过；上限侧（S8/E15 比例判定）又有「未测全部有归因即免判」的豁免——上下两侧都不管，中间出现门禁真空：对象列了、角色列全空、状态 `[x]` 照样 PASS。判据只用**结构下限**，不设「对象数 ≥ N」这类武断阈值（实测单资产对象行 1–39 行，任何绝对值都会误伤小资产）：① 有矩阵但只有声明行、零真实对象行 → FAIL（`[x]`）/ WARN；② 有对象行但**所有行所有角色格都无结论** → FAIL（`[x]`）/ WARN；③ 部分行整行未填而其余行有结论 → WARN 逐条列出。附加：矩阵行可用 `inv`/`invariants` 标注所验不变量（模板「每格挂不变量」的落地口），id 必须是 `asset_templates/*.md` 定义行里的真实 id，拼错 → FAIL；挂了不变量却一格无结论 → WARN。",
+    "S35": "**部分证实的未闭合子面须可继承**（`ledgerlib.py` 的 `hyp_open_facets` / `hyp_outcome_hits`）：`partial` 是全链唯一没有下游兜底的结论态——S19 只拦 `open`（partial 直接放行）、S27 只管 `refuted`/`not_tested` 的锚点与归因、§5.1 未测四态没有它的槽位、`carry_forward` 也不继承它。于是「部分证实」可以永远挂着，而它文内明说的「还有个面没测」既不留痕也不进下一轮（实测 src9 的 H-08「部分证实…；限流未测 → 可利用性未证实」与 H-13 同构）。判据：①**须写明剩余面**——`status` 按 `；`/`→` 切出「<子面>未测/未验证/未证实/待补」，一条也提不出 → FAIL（`[x]`）/ WARN（裸「部分证实」把一个已知缺口留在台账里）；②**子面须归因**——reason 走 §5.1 同一套枚举（限流/需凭证/无工具/不可达/超范围…），全部子面都无归因 → WARN（否则「业务不适用」与「少测」不可区分）；③**一词多态**——同时含 `partial` 与 `confirmed`/`refuted` 两个结论性态 → WARN（优先级静默吞掉其中一个）；若被压掉的是 `not_tested`/`untestable` 不报，那正是「还有个面没测」的正常表达。继承侧：`carry_forward.py` 把每个未闭合子面写进 `复测待办.md` 的「部分证实未闭合面」段，下一轮从这里开工。本项只判「说了一半的事有没有记下来传下去」，不判「该不该测」（后者由 reason 区分）。",
+    "S36": "**资产可追溯（CP0 的唯一机检承担者）**（`ledgerlib.py` 的 `find_recon_hosts` / `recon_age_days`）：上游纪律是「资产清单只能来自 sec-recon，禁止自造猜词表」（§5.5 / CP0），但它此前只是文字——台账里多写一个 host 与真实枚举来的 host 在结构上完全同形，任何单账判据都看不出来，而它挡的恰是最贵的一次漏测（自拼 `<sub>.{根域}` 结构上生成不出三级域，漏掉匿名可拉的镜像仓库）。判据：台账每个**公网** host 须能在 sec-recon 产出（`资产待办清单*.json` 的 high_value/low_value/skipped/mobile_assets）里找到；找不到则须在资产 `note` 写明来源（`recon 外补充枚举`/`手工指定`/`本地靶场`…），否则 WARN 点名。作用域守卫：本地/私网地址（localhost、127/8、10/8、192.168/16、172.16–31/12）**不适用**外部 recon，全私网台账给 PASS 而不是跳过。出口穷尽：无 recon 产出 → WARN「不可算」（**不是 PASS**，「没判」与「判过没问题」必须可分）；有清单且全部命中 → PASS；补充枚举已声明 → PASS 并列出；清单超 30 天或无日期戳 → WARN（§5.5：跨轮复用旧清单＝用过期地图行军）。产出落点不固定（`recon_todo/`、项目根、轮次目录同级），故按文件名形态上溯查找，不硬编码路径。",
+    "S37": "**执行侧域一致性**（`ledgerlib.py` 的 `evidence_url_hosts`）：S7 只判**台账登记**的 host 在授权域内（「打算测谁」），而证据导出是**实际请求了谁**——两者可以不一致。实测 src7/src8 的导出前 23 条全是 `127.0.0.1` 的本地靶场请求，本轮授权域却是公网域：导出混入了另一个目标的流量。后果不是洁癖——`req#` 是**导出内全局编号**，前面混入 23 条会把本轮全部锚点整体错位（S15/D1 的「可追溯」会追到别人的请求上），同一浏览器实例跨目标复用还会带串登录态。判据只判零误报区：证据 host 须属本轮资产或其授权域；**私网/回环 host 出现在公网授权域的轮次**（`localhost`/127/8/10/8/192.168/16/172.16–31/12）→ WARN 点名并给处置（重开实例重新导出）。公网第三方（Web 字体/CDN 这类页面子资源）**不判**——导出没有「子资源 vs 顶层导航」字段，硬判会把每个带字体的站都报一遍，**噪声门禁比没门禁更糟**；该缺口在输出里显式说明而非沉默。出口穷尽：无导出 → PASS 说明不适用（导出缺失由 S15 判）· 导出有 URL 但一条 host 都抽不出（只有 `req#` 摘要）→ WARN「不可算」（不是 PASS）· 全在域内 → PASS · 混入本地/私网 → WARN · 仅公网第三方 → PASS 并说明不判的理由。\n",
+    "S38": "族扫冒充逐台深测（与 E26 同判据，原语 `ledgerlib.family_clusters`）：从 ctx.dir 的探针导出反算族扫簇，簇内 host 若以单台 [x] 标完成且未挂任何结构化簇（成员未继承）→ FAIL；有簇但均未冒充单台 [x] → PASS；无探针导出 → WARN「未判 ≠ 通过」。与 S20 共享面簇互补：S20 管「同簇须声明+成员继承」，S38 管「批量探针不得冒充逐台深测」"
+  },
+  "cr_checks": {
+    "_desc": "跨轮结论一致性（`scripts/cross_round.py`，CR0–CR6）。与 E/S 两段**正交**：E/S 是单账门禁，只看本轮；本段把历史台账也纳入对照，找「同一资产先后两轮结论互斥 / 未测项静默消失 / 假首测声明」。**CR0 是「未开启跨轮段」的主动出口**（默认单账校验时给出，声明 CR1–CR6 未判而非沉默）。**触发方式**：`cross_round.py <dir>` 独立跑，或 `verify_ledger.py <dir> --auto-prev`（自动扫 sec_todo 根下更早台账）/ `--prev-dir D`（显式指定，可多次）——单账校验默认路径不跑本段（每轮随时跑的检查不该扫历史目录）。**对齐键只有两个**：URL 路径（矩阵 obj/假设 URL 里抽）与 playbook 名（类台账），因为这两者是两轮之间唯一稳定的标识（obj 全文归一、类名归一、假设 URL 列三种更直觉的对齐方式都被真实台账否决：同一端点两轮命名不同、类改名、URL 带通配）。分级：`[x]` 资产互斥 → FAIL，其余已入账状态 → WARN（还来得及改）；CR3/CR4/CR6 恒 WARN（不阻塞交付，提示承接缺失）。真相源是代码：本表键集合由 C14 与 `cross_round.py` 实际报出的编号集合核对。",
+    "CR0": "跨轮段未开启的**主动出口**（`verify_ledger.py hint_cross_unchecked`）：单账校验不带 `--auto-prev`/`--prev-dir` 时，跨轮段不跑——若不声明，「多轮目标忘了加参数」与「首测无历史」在输出上完全等价（都是零 CR 行，FAIL 仍 0）。分支穷尽：无 `ledger.json` → PASS 不适用；无更早同级台账 → PASS 首测；有更早但与本轮无共同 host → PASS 无从对照（并提示复测轮的话说明上轮资产未被继承）；有更早且**有共同 host** → WARN「CR1–CR6 未判（不是无问题）」并列出共同资产的台账。豁免方式＝真跑跨轮段，不是关掉提示。",
+    "CR1": "对象级结论互斥：同 host + 同 URL 路径，旧轮判 SAFE、本轮判 VIOLATED（或反之）且本轮**未交代改判依据**。理由：两轮都带合法指纹、都能过 E4/S3，报告却可能引用错的那一侧——同一端点两个相反结论并存，谁对无从判断。豁免：本轮存在**单个文本单元**（一条矩阵行含证据 / 一条 revisit / 一条类台账条目 / 一条假设）同时含「指向旧轮的词」（上轮/前轮/原判/复判/修正/翻转/推翻…）与该路径 → 视为已交代。单元粒度而非全资产文本：放宽到全资产会让「别处写了『上轮』」豁免掉所有冲突（实测口径宽一分即静默归零）。守卫：路径须具体（通配 `*{}%` 与过短 `/api` 不作键）；同轮内自相矛盾（同时含 SAFE 与 VIOLATED）不判跨轮（S2/S3 的活）；一轮全为未测态不判矛盾（上轮没测出、本轮测出是进步）",
+    "CR2": "类级结论互斥：同 host + 同 playbook，旧轮 `已排除/已证伪`（refuted）、本轮 `已证实/部分证实`（confirmed/partial）且未交代改判依据。与 CR1 同源（同一事实存两处），但走类台账而非矩阵：矩阵只有端点级结论，类台账还承载「这个类测过没找到」的记账声明。守卫：任一侧为 not_tested/untestable/open 不判矛盾（「没测」与任何态都不冲突，补测出结果正是进步）；条目无 playbook 名（只有中文类名）跳过——改名不可判，硬配必然报改名不报漏测",
+    "CR3": "上轮未测项静默消失：同 host + 同 playbook，旧轮在 `not_tested` 组、本轮既不在 `tested` 也不在 `not_tested` → WARN。理由：未测项须承接（本轮补测给 tested 落点，或继续记 not_tested+reason）；凭空不提等于遗忘——`carry_forward` 生成的复测待办会漏项，而台账上看起来「这轮没这个未测项了」。恒 WARN（不阻塞交付）",
+    "CR4": "假「无历史基线」声明：本轮文本自称「无历史基线/资产首测/资产首次/首次测试该资产/首轮测试该资产」，但 `sec_todo` 根下存在更早的同 host 台账 → WARN。理由：假首测声明会让复测待办从零重建，实际可继承的历史矩阵/类台账/假设被整批丢弃（`carry_forward` 的价值直接归零）。恒 WARN（措辞可能指「某工具首测」而非资产首测，语义有歧义故不 FAIL）",
+    "CR5": "finding 跨轮**重复/回归**（`cross_round.py` CR5）：对齐键 = `host` + URL 路径 + **稳定类标**（有 CWE 用 CWE 编号集合，否则「类型」列严格归一全等）——不做关键词族归类（谁是同一个洞要人判，机器猜一次就误报一次），无路径信号的 finding 不作键（宁可漏判）。上轮记为 `已修复/部分修复`、本轮又出现却未记 `已复现` → **FAIL**（回归未被记账，旧洞活过审计）；其余重复 → WARN 并给重复率（重复键 / 本轮 finding 总数，管理指标非单条缺陷）。",
+    "CR6": "未测项**补齐率**（`cross_round.py`）：上轮 N 个未测项、本轮补了 M 个——单元是**矩阵格**（不是行：一格测过就把整行记「已补齐」会让补齐率系统性虚高）+ 类台账 `not_tested` 的 playbook。只出读数（PASS 带补齐率/仍未测/不再出现三个数），**唯一 WARN 是「上轮未测项在本轮不再出现」**——未测项不能靠「不提」消失。0% 补齐不告警：需凭证的格在无登录授权下永远补不上，做成 WARN 会变成修不掉的结构性噪声。通配对象名（`/portal/*`）不作对齐单元（与 `obj_paths` 同一条形态守卫）。"
+  },
+  "invariants": ""
+}

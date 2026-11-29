@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# SecArsenal installer for macOS / Linux.
+#   ./install.sh                       # auto-detect local package
+#   ./install.sh --repo owner/repo     # download source archive from GitHub
+#   ./install.sh --zip ./pkg.zip       # install from a local zip
+#   ./install.sh --check               # status only
+#   ./install.sh --uninstall
+set -euo pipefail
+
+WB="${WORKBUDDY_DIR:-$HOME/.workbuddy}"
+EXPERT="vuln-hunter"
+SOURCE="auto"
+REPO="${SECARSENAL_REPO:-}"
+ZIP=""
+COMPONENTS="core"
+CHECK=0
+UNINSTALL=0
+DEPS=0
+
+log()  { printf '[SecArsenal] %s\n' "$1"; }
+ok()   { printf '[SecArsenal] OK  %s\n' "$1"; }
+warn() { printf '[SecArsenal] WARN %s\n' "$1" >&2; }
+fail() { printf '[SecArsenal] FAIL %s\n' "$1" >&2; exit 1; }
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --source)  SOURCE="$2"; shift 2 ;;
+    --repo)    REPO="$2"; shift 2 ;;
+    --zip)     ZIP="$2"; shift 2 ;;
+    --components) COMPONENTS="$2"; shift 2 ;;
+    --workbuddy-dir) WB="$2"; shift 2 ;;
+    --deps)    DEPS=1; shift ;;
+    --check)   CHECK=1; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) fail "unknown option: $1" ;;
+  esac
+done
+
+MANIFEST="$WB/sec-arsenal-install.json"
+SKILLS_DST="$WB/skills"
+EXPERT_DST="$WB/plugins/marketplaces/my-experts/plugins/$EXPERT"
+MARKET="$WB/plugins/marketplaces/my-experts/.codebuddy-plugin/marketplace.json"
+
+has_pkg() { [ -d "$1/skills" ] && [ -d "$1/experts" ]; }
+
+register_expert() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    warn "python3 not found; expert files installed but NOT registered"
+    return
+  fi
+  python3 - "$MARKET" "$EXPERT" <<'PY'
+import json, os, sys
+path, name = sys.argv[1], sys.argv[2]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+try:
+    data = json.load(open(path, encoding="utf-8"))
+except Exception:
+    data = {"name": "my-experts", "description": "my-experts marketplace (SecArsenal)", "plugins": []}
+plugins = [p for p in data.get("plugins", []) if p.get("name") != name]
+plugins.append({"name": name, "source": "./plugins/" + name,
+                "description": "SecArsenal vulnerability hunter", "version": "1.0.0"})
+data["plugins"] = plugins
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+print("[SecArsenal] OK  expert registered in marketplace")
+PY
+}
+
+unregister_expert() {
+  [ -f "$MARKET" ] || return 0
+  python3 - "$MARKET" "$EXPERT" <<'PY'
+import json, sys
+path, name = sys.argv[1], sys.argv[2]
+try:
+    data = json.load(open(path, encoding="utf-8"))
+    data["plugins"] = [p for p in data.get("plugins", []) if p.get("name") != name]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    print("[SecArsenal] expert unregistered")
+except Exception as e:
+    print("[SecArsenal] WARN could not update marketplace: %s" % e)
+PY
+}
+
+rewrite_placeholders() {
+  log "rewriting local path placeholders"
+  find "$1" "$2" -type f \( -name '*.md' -o -name '*.json' -o -name '*.py' -o -name '*.sh' -o -name '*.txt' -o -name '*.toml' \) -print0 2>/dev/null |
+    while IFS= read -r -d '' f; do
+      if grep -q '<USERPROFILE>' "$f" 2>/dev/null; then
+        tmp="${f}.secarsenal.tmp"
+        sed "s|<USERPROFILE>|$HOME|g" "$f" > "$tmp" && mv "$tmp" "$f"
+      fi
+    done
+}
+
+if [ "$CHECK" -eq 1 ]; then
+  log "installation status"
+  [ -f "$MANIFEST" ] && log "manifest: $(cat "$MANIFEST")" || warn "no install manifest"
+  [ -d "$SKILLS_DST" ] && ok "skills: $(find "$SKILLS_DST" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ') directories" || warn "no skills installed"
+  [ -f "$EXPERT_DST/.codebuddy-plugin/plugin.json" ] && ok "expert files present" || warn "expert files missing"
+  grep -q '"name"[[:space:]]*:[[:space:]]*'"\"$EXPERT\"" "$MARKET" 2>/dev/null && ok "expert registered" || warn "expert not registered"
+  for t in python3 git adb frida nuclei sqlmap; do
+    command -v "$t" >/dev/null 2>&1 && ok "tool present: $t" || warn "tool missing: $t"
+  done
+  exit 0
+fi
+
+if [ "$UNINSTALL" -eq 1 ]; then
+  [ -f "$MANIFEST" ] || fail "no install manifest; nothing to remove"
+  if [ -f "$MANIFEST" ] && command -v python3 >/dev/null 2>&1; then
+    python3 - "$MANIFEST" "$WB" <<'PY'
+import json, os, shutil, sys
+m, wb = sys.argv[1], sys.argv[2]
+data = json.load(open(m, encoding="utf-8"))
+for p in data.get("createdPaths", []):
+    full = os.path.realpath(p)
+    if full.startswith(os.path.realpath(wb)) and os.path.exists(full):
+        shutil.rmtree(full, ignore_errors=True)
+        print("[SecArsenal] removed %s" % full)
+PY
+  fi
+  rm -rf "$EXPERT_DST"
+  unregister_expert
+  rm -f "$MANIFEST"
+  ok "uninstalled. Restart WorkBuddy."
+  exit 0
+fi
+
+TMP=""
+cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; }
+trap cleanup EXIT
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ "$SOURCE" = "auto" ]; then
+  if has_pkg "$SCRIPT_DIR"; then SOURCE=local
+  elif [ -n "$ZIP" ]; then SOURCE=zip
+  else SOURCE=github; fi
+fi
+
+case "$SOURCE" in
+  local)
+    has_pkg "$SCRIPT_DIR" || fail "no skills/ and experts/ next to $0"
+    PKG="$SCRIPT_DIR"
+    log "source: local folder $PKG"
+    ;;
+  zip)
+    [ -n "$ZIP" ] && [ -f "$ZIP" ] || fail "specify an existing --zip"
+    TMP="$(mktemp -d)"; mkdir -p "$TMP/pkg"
+    unzip -q "$ZIP" -d "$TMP/pkg"
+    PKG="$(find "$TMP/pkg" -mindepth 1 -maxdepth 2 -type d -name skills -exec dirname {} \; | head -1)"
+    [ -n "$PKG" ] && has_pkg "$PKG" || fail "zip has no skills/ and experts/ at root"
+    log "source: zip"
+    ;;
+  github)
+    [ -n "$REPO" ] || fail "GitHub install needs --repo owner/repo (or SECARSENAL_REPO)"
+    TMP="$(mktemp -d)"
+    URL="https://github.com/$REPO/archive/refs/heads/main.zip"
+    log "downloading $URL"
+    curl -fsSL "$URL" -o "$TMP/src.zip" || fail "download failed"
+    unzip -q "$TMP/src.zip" -d "$TMP/pkg"
+    PKG="$(find "$TMP/pkg" -mindepth 1 -maxdepth 2 -type d -name skills -exec dirname {} \; | head -1)"
+    [ -n "$PKG" ] && has_pkg "$PKG" || fail "archive has no skills/ and experts/ at root"
+    log "source: github"
+    ;;
+  *) fail "unknown source: $SOURCE" ;;
+esac
+
+mkdir -p "$WB"
+case "$COMPONENTS" in
+  core|all|skills)
+    mkdir -p "$SKILLS_DST"
+    cp -R "$PKG/skills/." "$SKILLS_DST/"
+    ok "skills installed to $SKILLS_DST"
+    ;;
+esac
+case "$COMPONENTS" in
+  core|all|expert)
+    mkdir -p "$(dirname "$EXPERT_DST")"
+    rm -rf "$EXPERT_DST"
+    cp -R "$PKG/experts/$EXPERT" "$EXPERT_DST"
+    ok "expert installed to $EXPERT_DST"
+    register_expert
+    ;;
+esac
+
+rewrite_placeholders "$SKILLS_DST" "$EXPERT_DST"
+
+case "$COMPONENTS" in
+  all|apps)
+    APPS_DST="$WB/apps/sec-arsenal"
+    mkdir -p "$APPS_DST"
+    for d in "$PKG/apps"/*; do
+      [ -d "$d" ] || continue
+      cp -R "$d" "$APPS_DST/"
+    done
+    ok "apps installed to $APPS_DST"
+    if [ "$DEPS" -eq 1 ] && command -v python3 >/dev/null 2>&1; then
+      for d in "$APPS_DST"/*; do
+        [ -f "$d/requirements.txt" ] || continue
+        log "venv for $(basename "$d")"
+        python3 -m venv "$d/.venv" && "$d/.venv/bin/pip" install -q -r "$d/requirements.txt" || warn "pip failed for $(basename "$d")"
+      done
+    fi
+    ;;
+esac
+
+python3 - "$MANIFEST" "$WB" "$SOURCE" "$COMPONENTS" "$PKG" <<'PY' 2>/dev/null || true
+import json, sys
+m, wb, src, comp, pkg = sys.argv[1:]
+paths = []
+if comp in ("all", "apps"):
+    import os
+    base = os.path.join(wb, "apps", "sec-arsenal")
+    paths = [os.path.join(base, x) for x in os.listdir(base)] if os.path.isdir(base) else []
+json.dump({"version": "1.0.0", "workBuddyDir": wb, "source": src,
+           "components": comp, "createdPaths": paths}, open(m, "w", encoding="utf-8"), indent=2)
+PY
+
+ok "install complete. Restart WorkBuddy and select the '$EXPERT' expert."
+log "status check: ./install.sh --check"

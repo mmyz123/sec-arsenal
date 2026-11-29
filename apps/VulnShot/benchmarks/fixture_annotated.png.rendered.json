@@ -1,0 +1,147 @@
+{
+  "status": "ok",
+  "output": "<USERPROFILE>\\Desktop\\VulnShot\\benchmarks\\fixture_annotated.png",
+  "annotations_count": 3,
+  "expanded_annotations": [
+    {
+      "type": "rect",
+      "locate": "coord",
+      "bbox": [
+        120,
+        70,
+        520,
+        180
+      ],
+      "desc": "命令注入点"
+    },
+    {
+      "type": "arrow",
+      "locate": "coord",
+      "tail": [
+        540,
+        300
+      ],
+      "tip": [
+        820,
+        220
+      ],
+      "desc": "数据流向"
+    },
+    {
+      "type": "mosaic",
+      "locate": "coord",
+      "bbox": [
+        700,
+        420,
+        1040,
+        560
+      ],
+      "desc": "手机号脱敏"
+    }
+  ],
+  "rendered_geom": [
+    [
+      "label",
+      [
+        109,
+        34,
+        210,
+        61
+      ]
+    ],
+    [
+      "rect",
+      [
+        114,
+        64,
+        526,
+        186
+      ],
+      3
+    ],
+    [
+      "label",
+      [
+        535,
+        241,
+        618,
+        268
+      ]
+    ],
+    [
+      "rect",
+      [
+        540,
+        201,
+        839,
+        300
+      ]
+    ],
+    [
+      "rect",
+      [
+        700,
+        420,
+        1040,
+        560
+      ],
+      0
+    ]
+  ],
+  "rendered": [
+    {
+      "n": 1,
+      "type": "rect",
+      "bbox": [
+        114,
+        64,
+        526,
+        186
+      ],
+      "label_xy": [
+        114,
+        38
+      ],
+      "label_wh": [
+        94,
+        22
+      ]
+    },
+    {
+      "n": 2,
+      "type": "arrow",
+      "tail": [
+        540,
+        300
+      ],
+      "tip": [
+        820,
+        220
+      ],
+      "tail_adjusted": false
+    },
+    {
+      "n": 3,
+      "type": "mosaic",
+      "bbox": [
+        700,
+        420,
+        1040,
+        560
+      ]
+    }
+  ],
+  "probe_ok": true,
+  "self_check": {
+    "issues": [],
+    "warnings": [
+      "[#1] rect covers probe line 1: ''",
+      "[#1] rect covers probe line 2: ''",
+      "[#3] mosaic covers probe line 1: ''"
+    ]
+  },
+  "image_size": [
+    1280,
+    720
+  ]
+}

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>VulnShot Annotation Editor (B1)</title>
+<!--
+  VulnShot Annotation Editor — supported types (R11 P1-2):
+  Exports ONLY annotate.py's 13 canonical types (subset covered here):
+  rect / ellipse / arrow / line / highlight / mosaic / blur / text / badge / crop / pointer / freeform / zoom
+  Export format: {"schema": "1.0", "annotations": [...]} (canonical, matches migrate.py)
+  Types NOT listed above must be authored via annotate.py CLI / JSON directly.
+-->
+<style>
+  body { font-family: monospace; background: #1a1a2e; color: #e0e0e0; margin: 0; padding: 10px; }
+  #toolbar { background: #16213e; padding: 8px; border-radius: 4px; margin-bottom: 10px; }
+  #toolbar button { background: #0f3460; color: #fff; border: 1px solid #533483; padding: 4px 12px; margin: 0 4px; cursor: pointer; border-radius: 3px; }
+  #toolbar button:hover { background: #533483; }
+  #toolbar select, #toolbar input { background: #0f3460; color: #fff; border: 1px solid #533483; padding: 3px; }
+  #canvas-wrap { position: relative; display: inline-block; }
+  #canvas { border: 1px solid #333; cursor: crosshair; }
+  #annotations { width: 100%; max-height: 200px; overflow-y: auto; font-size: 11px; }
+  .ann-item { padding: 3px 6px; border-bottom: 1px solid #333; }
+  .ann-item:hover { background: #16213e; }
+  .ann-selected { background: #533483; }
+  #info { font-size: 11px; color: #888; margin-top: 5px; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <button onclick="loadImage()">Load Image</button>
+  <button onclick="setTool('rect')">Rect</button>
+  <button onclick="setTool('ellipse')">Ellipse</button>
+  <button onclick="setTool('arrow')">Arrow</button>
+  <button onclick="setTool('line')">Line</button>
+  <button onclick="setTool('highlight')">Highlight</button>
+  <button onclick="setTool('mosaic')">Mosaic</button>
+  <button onclick="setTool('blur')">Blur</button>
+  <button onclick="setTool('text')">Text</button>
+  <button onclick="setTool('badge')">Badge</button>
+  <button onclick="setTool('crop')">Crop</button>
+  <button onclick="setTool('pointer')">Pointer</button>
+  <button onclick="setTool('freeform')">Freeform</button>
+  <button onclick="setTool('zoom')">Zoom</button>
+  <button onclick="exportJSON()">Export JSON</button>
+  <button onclick="importJSON()">Import JSON</button>
+  <span id="info">No image loaded</span>
+</div>
+<div style="display:flex;gap:10px;">
+  <div id="canvas-wrap">
+    <canvas id="canvas" width="800" height="600"></canvas>
+  </div>
+  <div>
+    <div id="annotations"></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFile(event)">
+<input type="file" id="jsonInput" accept=".json" style="display:none" onchange="handleJSON(event)">
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let img = null;
+let annotations = [];
+let drawing = false;
+let startX, startY, currentType = 'rect';
+
+// R11 P1-2: 13 canonical types matching annotate.py _VALID_TYPES (no alien 'label')
+const VALID_TYPES = new Set(['rect','ellipse','arrow','line','highlight','mosaic','blur','text','badge','crop','pointer','freeform','zoom']);
+// Bbox-drag types vs point-click types vs freeform multi-click
+const BBOX_TYPES = new Set(['rect','ellipse','highlight','mosaic','blur','line','zoom','crop']);
+const POINT_TYPES = new Set(['arrow','pointer','text','badge']);
+
+function setTool(type) {
+  if (!VALID_TYPES.has(type)) return;
+  currentType = type;
+  document.getElementById('info').textContent = 'Tool: ' + type + (img ? ` (${img.width}x${img.height})` : ' (no image)');
+}
+
+function loadImage() { document.getElementById('fileInput').click(); }
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    img = new Image();
+    img.onload = function() {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      document.getElementById('info').textContent = `${file.name} (${img.width}x${img.height})`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// Freeform: accumulate points, double-click closes
+let freeformPoints = [];
+
+canvas.addEventListener('mousedown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  if (currentType === 'freeform') {
+    freeformPoints.push([x, y]);
+    redraw();
+    return;
+  }
+  startX = x;
+  startY = y;
+  drawing = true;
+});
+
+canvas.addEventListener('dblclick', e => {
+  if (currentType === 'freeform' && freeformPoints.length >= 3) {
+    annotations.push({type: 'freeform', points: freeformPoints.map(p => [Math.round(p[0]), Math.round(p[1])]),
+                      locate: 'coord', desc: `#${annotations.length + 1}`});
+    freeformPoints = [];
+    redraw();
+  }
+});
+
+canvas.addEventListener('mouseup', e => {
+  if (!drawing) return;
+  drawing = false;
+  const rect = canvas.getBoundingClientRect();
+  const endX = e.clientX - rect.left;
+  const endY = e.clientY - rect.top;
+  const x0 = Math.min(startX, endX), y0 = Math.min(startY, endY);
+  const x1 = Math.max(startX, endX), y1 = Math.max(startY, endY);
+  const bbox = [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)];
+  const n = annotations.length + 1;
+
+  if (POINT_TYPES.has(currentType)) {
+    // Click-to-place: use start point as anchor
+    const px = Math.round(startX), py = Math.round(startY);
+    if (currentType === 'arrow') {
+      annotations.push({type: 'arrow', tail: [px, py], tip: [Math.round(endX), Math.round(endY)],
+                        locate: 'coord', desc: `#${n}`});
+    } else if (currentType === 'text') {
+      const content = prompt('Text content:');
+      if (content === null) return;
+      annotations.push({type: 'text', point: [px, py], content, locate: 'coord', desc: `#${n}`});
+    } else if (currentType === 'badge') {
+      const num = prompt('Badge number:', String(n));
+      if (num === null) return;
+      annotations.push({type: 'badge', point: [px, py], num: Number(num) || n, locate: 'coord', desc: `#${n}`});
+    } else { // pointer
+      annotations.push({type: 'pointer', point: [px, py], locate: 'coord', desc: `#${n}`});
+    }
+  } else if (currentType === 'crop') {
+    // crop uses "rect" field, not "bbox"
+    annotations.push({type: 'crop', rect: bbox, locate: 'coord', desc: `#${n}`});
+  } else if (BBOX_TYPES.has(currentType)) {
+    annotations.push({type: currentType, bbox, locate: 'coord', desc: `#${n}`});
+  }
+  redraw();
+});
+
+function redraw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (img) ctx.drawImage(img, 0, 0);
+  annotations.forEach((a, i) => {
+    ctx.strokeStyle = ['#e94560','#0f3460','#533483','#f5a623','#27ae60'][i % 5];
+    ctx.lineWidth = 2;
+    const box = a.bbox || a.rect;
+    if (a.type === 'rect' || a.type === 'highlight' || a.type === 'mosaic' || a.type === 'blur' ||
+        a.type === 'line' || a.type === 'zoom' || a.type === 'crop') {
+      if (box) ctx.strokeRect(box[0], box[1], box[2]-box[0], box[3]-box[1]);
+      if (a.type === 'highlight') {
+        ctx.fillStyle = 'rgba(245,166,35,0.3)';
+        if (box) ctx.fillRect(box[0], box[1], box[2]-box[0], box[3]-box[1]);
+      }
+    } else if (a.type === 'ellipse') {
+      if (box) {
+        const [x0,y0,x1,y1] = box;
+        ctx.beginPath();
+        ctx.ellipse((x0+x1)/2, (y0+y1)/2, (x1-x0)/2, (y1-y0)/2, 0, 0, Math.PI*2);
+        ctx.stroke();
+      }
+    } else if (a.type === 'arrow' && a.tail && a.tip) {
+      ctx.beginPath();
+      ctx.moveTo(a.tail[0], a.tail[1]);
+      ctx.lineTo(a.tip[0], a.tip[1]);
+      ctx.stroke();
+    } else if (a.type === 'freeform' && a.points && a.points.length >= 2) {
+      ctx.beginPath();
+      ctx.moveTo(a.points[0][0], a.points[0][1]);
+      for (let i = 1; i < a.points.length; i++) ctx.lineTo(a.points[i][0], a.points[i][1]);
+      ctx.closePath();
+      ctx.stroke();
+    } else if ((a.type === 'pointer' || a.type === 'text' || a.type === 'badge') && a.point) {
+      ctx.beginPath();
+      ctx.arc(a.point[0], a.point[1], 4, 0, Math.PI*2);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
+    // Desc label
+    if (a.desc) {
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.font = '12px monospace';
+      const anchor = a.point || a.tail || (box ? [box[0], box[1]] : [0, 0]);
+      ctx.fillText(a.desc, anchor[0], anchor[1] - 4);
+    }
+  });
+  // Freeform in-progress points
+  if (currentType === 'freeform' && freeformPoints.length) {
+    ctx.strokeStyle = '#f5a623';
+    ctx.fillStyle = '#f5a623';
+    freeformPoints.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, Math.PI*2); ctx.fill(); });
+    if (freeformPoints.length >= 2) {
+      ctx.beginPath();
+      ctx.moveTo(freeformPoints[0][0], freeformPoints[0][1]);
+      for (let i = 1; i < freeformPoints.length; i++) ctx.lineTo(freeformPoints[i][0], freeformPoints[i][1]);
+      ctx.stroke();
+    }
+  }
+  // Drag preview
+  if (drawing && img) {
+    // (preview omitted for brevity — annotations committed on mouseup)
+  }
+  renderList();
+}
+
+function renderList() {
+  const el = document.getElementById('annotations');
+  el.innerHTML = annotations.map((a, i) =>
+    `<div class="ann-item" onclick="selectAnn(${i})">${i+1}. ${a.type}: ${a.desc || ''} [${(a.bbox||a.rect||a.point||[]).map ? (a.bbox||a.rect||a.point).map(Math.round).join(',') : ''}] <button onclick="deleteAnn(${i});event.stopPropagation();" style="background:#e94560;color:#fff;border:none;padding:1px 4px;cursor:pointer;">X</button></div>`
+  ).join('');
+}
+
+function selectAnn(i) {
+  const a = annotations[i];
+  if (a) alert(JSON.stringify(a, null, 2));
+}
+
+function deleteAnn(i) { annotations.splice(i, 1); redraw(); }
+
+function exportJSON() {
+  // R11 P1-2(B): canonical schema-wrapped export (matches migrate.py form)
+  const payload = {schema: "1.0", annotations: annotations};
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'annotations.json';
+  a.click();
+}
+
+function importJSON() { document.getElementById('jsonInput').click(); }
+function handleJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      // Accept both bare list (legacy) and {schema, annotations} (canonical)
+      annotations = Array.isArray(parsed) ? parsed : (parsed.annotations || []);
+      // Drop any alien types not in the 13
+      annotations = annotations.filter(a => VALID_TYPES.has(a.type));
+      redraw();
+    } catch(err) { alert('Invalid JSON: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+</script>
+</body>
+</html>

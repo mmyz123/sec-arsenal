@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>SecBrowser</RootNamespace>
+    <AssemblyName>SecBrowser-Agent</AssemblyName>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
+    <PublishReadyToRunComposite Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRunComposite>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SecBrowser.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260804001" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2526" />
+    <PackageReference Include="CefSharp.WinForms.NETCore" Version="151.3.240" />
+    <!-- MITM 代理内核：3.2.3 是最后一个明确带 net8.0 target 的稳定版，MIT 许可。 -->
+    <PackageReference Include="Titanium.Web.Proxy" Version="3.2.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Assets\**" />
+    <Content Include="Assets\**" />
+    <Content Remove="Assets\Scripts\**" />
+    <EmbeddedResource Include="Assets\Scripts\**\*.js" />
+  </ItemGroup>
+
+  <!-- Native crash-dump vectored-exception handler (writes a minidump on a
+       libcef 0xc0000005 before Chromium's own handler terminates the process). -->
+  <ItemGroup>
+    <Content Include="crashdump.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Workaround for a WindowsAppSDK 1.8 preview XAML compiler bug: MarkupCompilePass2
+       crashes (WMC9999) when it has no LocalAssembly (the project's own assembly) on
+       a clean build. Provide one explicitly so the compiler never crashes. -->
+  <Target Name="ProvideLocalAssembly" BeforeTargets="CompileXaml" Condition="Exists('$(MSBuildThisFileDirectory)..\..\publish\SecBrowser\SecBrowser-Agent.dll')">
+    <PropertyGroup>
+      <LocalAssembly>$(MSBuildThisFileDirectory)..\..\publish\SecBrowser\SecBrowser-Agent.dll</LocalAssembly>
+      <XamlLocalAssembly>$(MSBuildThisFileDirectory)..\..\publish\SecBrowser\SecBrowser-Agent.dll</XamlLocalAssembly>
+    </PropertyGroup>
+  </Target>
+</Project>

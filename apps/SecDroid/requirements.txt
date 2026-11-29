@@ -1,0 +1,26 @@
+# A2 漏洞挖掘底层底座 —— Python 依赖
+# 安装: pip install -r requirements.txt    （内置 -c constraints.txt 锁定实测版本）
+-c constraints.txt
+
+# --- FastAPI 服务模式（核心依赖） ---
+fastapi>=0.110
+uvicorn>=0.29
+
+# --- 模块5: Frida 动态运行时（懒加载，未安装时相关接口返回明确 error） ---
+frida>=16.0
+frida-tools>=12.0
+
+# --- 模块6: mitmproxy 抓包（懒加载，未安装时相关接口返回明确 error） ---
+mitmproxy>=10.0
+
+# --- 支撑层: CVE 在线查询（懒加载，缺失时 match_cve(online=True) 返回明确 error） ---
+requests>=2.28
+
+# --- 智能层: MASVS 控制目录解析（data/masvs_controls.yaml；缺失时 coverage 接口返回明确 error） ---
+PyYAML>=6.0
+
+# 说明:
+# - adb / jadx 为外部可执行文件, 不在 pip 内:
+#     adb   -> Android platform-tools 或模拟器自带 (config.ADB_CANDIDATE_PATHS 自动探测)
+#     jadx  -> https://github.com/skylot/jadx/releases (需 Java 17+)
+# - 中文输入可选用 ADBKeyboard.apk (com.android.adbkeyboard) 安装到模拟器

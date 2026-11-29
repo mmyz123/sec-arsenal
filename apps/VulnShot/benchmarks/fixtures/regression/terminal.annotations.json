@@ -1,0 +1,24 @@
+[
+  {
+    "type": "rect",
+    "locate": "coord",
+    "bbox": [
+      36,
+      328,
+      324,
+      383
+    ],
+    "desc": "narrow block A"
+  },
+  {
+    "type": "rect",
+    "locate": "coord",
+    "bbox": [
+      37,
+      477,
+      354,
+      503
+    ],
+    "desc": "narrow block B"
+  }
+]

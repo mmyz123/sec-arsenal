@@ -1,0 +1,1740 @@
+{
+  "$comment": "假设种子包（第 ③/⑤/⑧ 条与 S21 的共同数据源）。每条种子 = 「看到 X → 猜 Y → 测 Z」三段式，素材取自 logic_vuln.md §0/§0.5、asset_templates/*、roadmap_candidates.md 的实证表外形态。三个消费方：draft_hyps.py 草稿生成（快）、S21「该有而没写」WARN（多）、hyp_hitrate by_source/形态产出率（准）。改本文件后必跑 test_hyp_metrics/test_ledgerlib 相关用例。",
+  "version": "v1.0",
+  "field_doc": {
+    "id": "种子编号（W=web 业务应用 · I=infra 云原生/基础设施 · M=mobile 安卓 · G=generic 全scope 保底）",
+    "scope": "适用 scope：web / nonweb_infra / mobile_special / generic（generic 对所有资产生效）",
+    "label_kw": "infra 种子的逐种子路由关键词（type_label 命中才适用）——infra 种子互描述不同服务类型（镜像仓库/对象存储/代码仓库…），一个全局词会把「账号网关」通配到「镜像仓库匿名拉取」上，故随种子走",
+    "web_horizontal": "web 横向类种子（CORS/Cookie/响应头/登录门控/票据外泄…）对全部 HTTP 面资产生效（含 infra 标签资产）；未标 = 业务形态种子，只对非 infra 标签资产适用",
+    "tiers": "适用资产级别（高价值/标准）",
+    "form": "形态名（S21 WARN 与草稿表「类型」列用）",
+    "see": "看到什么信号该想起这条（联想起点，不是清单）",
+    "guess": "猜什么（假设内容）",
+    "test": "怎么验证（非破坏性探测口径，L0–L2）",
+    "kinds": "形态匹配别名集——S21 判定「该形态是否已有假设」用：假设 kind 按分隔符拆组件后**归一全等**匹配（禁子串：`sqli` 不得命中 `sqli-blind`，本项目已第 4 次踩）",
+    "channel": "默认通道（A=特征匹配 / B=业务语义推理 / 表外=模板外自行处理）",
+    "s21": "哪些级别下 S21 要求覆盖（未列出 = 只产草稿与来源统计，不门禁）",
+    "playbook": "路由到哪个 playbook（名取自 references/route-triggers.md）",
+    "src": "素材出处（可追溯）"
+  },
+  "seeds": [
+    {
+      "id": "W-01",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "越权读/改他人对象（IDOR/BOLA）",
+      "see": "URL/正文/隐藏字段出现对象 ID（订单号、file_id、uid、campaign_id、自增整数）",
+      "guess": "改 ID 可读或改他人对象——服务端未校验归属",
+      "test": "错参 id=0/-1 观察是否先校验归属；换他人 ID 只读观察（L2 非破坏，不真改）",
+      "kinds": [
+        "越权",
+        "idor",
+        "bola",
+        "越权读",
+        "越权改",
+        "越权删",
+        "越权删除",
+        "水平越权",
+        "纵向越权",
+        "越权读配置",
+        "业务对象越权",
+        "broken-access-control",
+        "未授权访问"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "api-authorization-and-bola",
+      "src": "logic_vuln.md §0 下单/购物车、客服/工单、文件下载行；src8/9 实证 `越权读配置`/`BOLA / IDOR（partner 对象）`"
+    },
+    {
+      "id": "W-02",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "写端点越权（delete/update/remove 归属校验）",
+      "see": "矩阵里出现 delete/update/remove/close 类写端点（含前端隐藏的）",
+      "guess": "他人角色的写请求可越过归属校验——IDOR 的破坏性分支几乎都长在写端点上",
+      "test": "他人列错参 id=0/-1 观察归属校验顺序；对自己名下数据写前快照（L1/L2）——红线禁的是真删/改他人数据，不是禁止测写接口",
+      "kinds": [
+        "越权",
+        "idor",
+        "越权删",
+        "越权改",
+        "越权删除",
+        "越权写",
+        "写端点越权"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "api-authorization-and-bola",
+      "src": "memory 复盘 #18 memberlecarbon 越权删除（红线误用为「只测读端点」的豁免）"
+    },
+    {
+      "id": "W-03",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "金额/数量/价格/库存客户端可改（钱）",
+      "see": "下单/支付/优惠券/积分/余额/库存相关请求体含 price/amount/total/count/quantity 字段",
+      "guess": "金额、数量、折扣为客户端可控——服务端不重算即可薅羊毛/负数订单",
+      "test": "改金额为 0/负数/小数只观察响应与订单态（L2，不完成真实支付）",
+      "kinds": [
+        "业务逻辑",
+        "金额篡改",
+        "价格篡改",
+        "数量篡改",
+        "库存",
+        "负数订单",
+        "优惠券",
+        "积分",
+        "余额"
+      ],
+      "channel": "B",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "business-logic-vulnerabilities",
+      "src": "logic_vuln.md §0 下单/购物车、优惠券/积分/余额行"
+    },
+    {
+      "id": "W-04",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "重置/邀请/票据 token 可预测·重用·不过期（序列型）",
+      "see": "找回密码/邀请注册/兑换/SSO 票据流转（reset token、invite code、ST、share token）",
+      "guess": "token 可预测、可枚举、不过期，或**同一 token 可重用**——单请求测不出，必须连调两次",
+      "test": "同 token 连发两次；过期时间后重放；uid 参数篡改指向他人（CP4 序列）",
+      "kinds": [
+        "token重用",
+        "密码重置",
+        "重置token",
+        "重置滥用",
+        "票据重用",
+        "会话接管",
+        "会话固定",
+        "序列",
+        "cwe-640",
+        "邀请码"
+      ],
+      "channel": "B",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "authbypass-authentication-flaws",
+      "src": "memory 复盘 #19 Nuwa 密码重置 token 重用；logic_vuln.md §0 找回密码/重置行"
+    },
+    {
+      "id": "W-05",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "支付回调/订单状态伪造（钱·流程）",
+      "see": "支付/收银台/回调接口（pay_status、notify、callback 参数）",
+      "guess": "回调可伪造（pay_status=success）、订单金额与实付不符仍推进、跳转 URL 可改指向自己收款码",
+      "test": "只观察回调校验逻辑（错参/缺签名），不重复发起真实支付",
+      "kinds": [
+        "业务逻辑",
+        "支付",
+        "回调伪造",
+        "订单状态",
+        "收银台"
+      ],
+      "channel": "B",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "business-logic-vulnerabilities",
+      "src": "logic_vuln.md §0 支付/收银台、退款/售后行"
+    },
+    {
+      "id": "W-06",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "认证面（验证码/锁定/爆破/用户枚举/会话）",
+      "see": "登录/注册/找回处的验证码、登录尝试计数、响应差异（用户存在与否）",
+      "guess": "验证码错误不锁定、旧码复用、响应泄露明文；短信可轰炸；登录前可指定 sessionId（会话固定）；登出后旧 token 仍可用",
+      "test": "错验/旧码/复用只观察响应差异；枚举 oracle 用不存在 canary 建基线再判命中",
+      "kinds": [
+        "认证",
+        "验证码",
+        "验证码绕过",
+        "认证流程缺陷",
+        "用户枚举",
+        "用户枚举oracle",
+        "账号锁定",
+        "爆破",
+        "口令爆破",
+        "业务风控绕过爆破",
+        "风控",
+        "短信轰炸"
+      ],
+      "channel": "B",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "business-risk-control-bypass",
+      "src": "logic_vuln.md §0 登录/多因子行；src8 实证 `用户枚举 oracle`/`账号锁定 / 口令面爆破`",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-07",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "批量导出/报表越权与字段超限（数据）",
+      "see": "导出/下载中心/报表/看板接口（ids 数组、异步任务结果链接、分页 total）",
+      "guess": "ids 数组插入他人 ID 批量导出；前端隐藏列在导出里全量返回；异步结果链接可猜",
+      "test": "插入不存在 ID 与自己的 ID 各一次观察归属校验（L2，不触发真实批量导出）",
+      "kinds": [
+        "信息泄露",
+        "越权",
+        "批量导出",
+        "导出",
+        "报表",
+        "pii",
+        "个人信息"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "privacy-pii-disclosure",
+      "src": "logic_vuln.md §0 批量导出/下载中心、报表/数据看板行"
+    },
+    {
+      "id": "W-08",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "文件上传/下载/share_token/路径穿越（文件）",
+      "see": "上传返回路径、file_id、share_token、下载参数含文件名/路径",
+      "guess": "上传后路径可预测 → 路径穿越；file_id 遍历下他人文件；share_token 长期有效不失效；扩展名/Content-Type 不校验",
+      "test": "错参 file_id=0/-1 观察归属；share_token 过期后重放（不下载真实他人文件，只看响应头/长度差）",
+      "kinds": [
+        "文件上传",
+        "文件下载",
+        "任意文件下载",
+        "路径穿越",
+        "目录列举",
+        "路径遍历",
+        "share",
+        "上传"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "file-access-vuln",
+      "src": "logic_vuln.md §0 文件上传/下载/分享行；src8 实证 `路径穿越 / 目录列举`"
+    },
+    {
+      "id": "W-09",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "前端产物硬编码密钥/内网端点/环境矩阵（情报）",
+      "see": "JS/map/JSON 静态产物、SPA 构建配置、robots.txt/源码管理文件",
+      "guess": "bundle 内硬编码第三方 API Key（未绑 referer 可被盗用）、sdev/test/uat/prod 起址与内网 IP、robots 精确列出后台路径",
+      "test": "只读静态产物与 robots，抽端点/密钥/IP 建下轮枚举清单（L0）",
+      "kinds": [
+        "信息泄露",
+        "密钥泄露",
+        "前端密钥",
+        "前端密钥盗用",
+        "配置泄露",
+        "配置暴露",
+        "静态资源",
+        "环境矩阵",
+        "robots",
+        "情报源"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "insecure-source-code-management",
+      "src": "roadmap_candidates.md 实证：SPA 构建产物环境矩阵、前端密钥盗用、robots.txt 情报源、静态资源内嵌敏感信息"
+    },
+    {
+      "id": "W-10",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "调试/配置/未授权管理面/接口枚举残留",
+      "see": "/debug /test /actuator /admin 路径、管理 API、Swagger/GraphQL 内省、SPA 路由枚举出的隐藏接口",
+      "guess": "调试接口在生产可达、开关/灰度/白名单客户端可改、管理面前端隐藏但 API 未鉴权",
+      "test": "L0 只读探测 + canary 未命中基线（防 catch-all 兜底把任意 200 当泄露）",
+      "kinds": [
+        "配置",
+        "调试接口",
+        "开关",
+        "未授权管理面",
+        "接口枚举",
+        "spa接口枚举",
+        "管理面",
+        "actuator",
+        "swagger"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "api-recon-and-docs",
+      "src": "logic_vuln.md §0 配置/开关类接口、管理后台行；src7 实证 `SPA 接口枚举`、src9 `未授权管理面`"
+    },
+    {
+      "id": "W-11",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "开放重定向/回跳 URL 可改（票据外泄）",
+      "see": "login?service=/redirect?/callback?/return= 参数，值经客户端传入",
+      "guess": "回跳 URL 可改指向外部 → 登录票据/会话经开放重定向外泄；http:// scheme 回跳致票据明文传输",
+      "test": "只观察跳转 Location 与是否带票据（L0，不完成真实登录外跳）",
+      "kinds": [
+        "开放重定向",
+        "open-redirect",
+        "重定向",
+        "票据外泄",
+        "回跳",
+        "redirect",
+        "redirect_uri",
+        "redirecturi"
+      ],
+      "channel": "A",
+      "s21": [],
+      "playbook": "open-redirect",
+      "src": "logic_vuln.md §0 第三方对接行；src8 实证 `开放重定向 / 票据外泄`、`明文 scheme 传输票据`",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-12",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "SSRF / webhook 回调打内网",
+      "see": "webhook/回调/预览/抓取类接口，URL 参数客户端可传",
+      "guess": "回调 URL 可改 → 服务端代打内网/云元数据（169.254.169.254）；签名可重放或无签名",
+      "test": "错参指向不存在内网 IP 观察响应差异与耗时（L0/L2，不打真实内网服务）",
+      "kinds": [
+        "ssrf",
+        "服务端请求伪造",
+        "webhook",
+        "回调",
+        "url可改"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "ssrf-server-side-request-forgery",
+      "src": "logic_vuln.md §0 Webhook/开放接口行"
+    },
+    {
+      "id": "W-13",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "会话/Cookie 属性缺陷",
+      "see": "Set-Cookie 头（缺 Secure/HttpOnly/SameSite、空名、域过宽）",
+      "guess": "会话 cookie 可经中间人/跨站携带；登出后旧 token 仍在 jar 有效",
+      "test": "只读响应头核属性（L0）",
+      "kinds": [
+        "cookie",
+        "cookie属性缺陷",
+        "会话",
+        "会话固定",
+        "samesite",
+        "set-cookie"
+      ],
+      "channel": "A",
+      "s21": [],
+      "playbook": "cookie-attributes",
+      "src": "logic_vuln.md §0.5 会话环节；src7 实证 `Cookie 属性缺陷`、src8 `空名 cookie 注入`",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-14",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "跨租户/多商户 tenant_id 客户端可传",
+      "see": "SaaS/多商户/多店请求体含 tenant_id/shop_id/org_id",
+      "guess": "租户标识客户端可传 → 跨店/跨租户读写；导出未隔离；消息串店",
+      "test": "改 tenant_id 为不存在值与他人值观察归属校验（L2 只读）",
+      "kinds": [
+        "越权",
+        "跨租户",
+        "tenant",
+        "多租户",
+        "多商户",
+        "租户"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "api-authorization-and-bola",
+      "src": "logic_vuln.md §0 跨租户/多商户行"
+    },
+    {
+      "id": "W-15",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "CORS/同源策略误配",
+      "see": "Access-Control-Allow-Origin 反射 Origin、`*` 带凭证、预检宽松",
+      "guess": "带凭证跨域读可被恶意站点利用——登录门控 ≠ 同源策略安全",
+      "test": "错造 Origin 发预检与实请求只观察 ACAO/ACAC 头（L0）",
+      "kinds": [
+        "cors",
+        "跨域",
+        "同源策略",
+        "origin反射"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "cors-cross-origin-misconfiguration",
+      "src": "logic_vuln.md §0.5；CP6 系统性横向类四行之首",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-16",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "注入/反序列化特征命中即查",
+      "see": "搜索/排序/ID/模板/XML/序列化入口（参数值进入 SQL/命令/模板/解析器）",
+      "guess": "注入与反序列化入口——通道 A 特征匹配：命中即查，不靠业务推理",
+      "test": "错参与边界值只观察错误形态/耗时差（L2，不用真实破坏载荷）",
+      "kinds": [
+        "sqli",
+        "sql注入",
+        "注入",
+        "xss",
+        "跨站脚本",
+        "cmdi",
+        "命令注入",
+        "ssti",
+        "模板注入",
+        "xxe",
+        "反序列化",
+        "deserialization",
+        "nosql",
+        "jndi",
+        "表达式注入"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "sqli-sql-injection, nosql-injection, xss-cross-site-scripting, cmdi-command-injection, ssti-server-side-template-injection, xxe-xml-external-entity, deserialization-insecure, expression-language-injection, jndi-injection",
+      "src": "logic_vuln.md §0.5 技术类联想起点；pika39 实证 sqli/xss/deserialization"
+    },
+    {
+      "id": "W-17",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "GraphQL/隐藏参数/批量赋值",
+      "see": "/graphql、内省开启、请求体出现 role/is_admin/status 等敏感字段名",
+      "guess": "隐藏参数与批量赋值可越权改字段；GraphQL 内省泄露全 schema",
+      "test": "内省查询与错参敏感字段只观察响应（L0/L2）",
+      "kinds": [
+        "graphql",
+        "批量赋值",
+        "mass-assignment",
+        "隐藏参数",
+        "内省"
+      ],
+      "channel": "A",
+      "s21": [],
+      "playbook": "graphql-and-hidden-parameters",
+      "src": "logic_vuln.md §0 管理后台行（is_admin 客户端可传）"
+    },
+    {
+      "id": "W-18",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "JWT/OAuth/SAML 票据滥用",
+      "see": "Authorization: Bearer、JWT、OAuth code/token 流转、SAMLResponse、redirect_uri 校验",
+      "guess": "alg=none/弱密钥、token 不过期、redirect_uri 校验可绕、授权面未授权可达",
+      "test": "只观察票据校验响应（改 alg/过期/缺签名），不重放真实他人票据",
+      "kinds": [
+        "jwt",
+        "oauth",
+        "saml",
+        "票据",
+        "oauth配置暴露",
+        "统一认证链",
+        "sso",
+        "授权面",
+        "redirecturi校验",
+        "redirect_uri校验"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "jwt-oauth-token-attacks",
+      "src": "logic_vuln.md §0.5；src9 实证 `OAuth 配置暴露`/`统一认证链`/`表外·redirect_uri 校验`",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-19",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "缓存欺骗/参数污染/WebSocket",
+      "see": "CDN/边缘缓存、重复参数（?id=1&id=2）、ws:// 升级",
+      "guess": "缓存键含 Host 或未规范化查询参数可投毒他人响应；参数污染绕 WAF 规则",
+      "test": "错参与缓存键观察只读响应（L0）",
+      "kinds": [
+        "web-cache-deception",
+        "缓存",
+        "缓存投毒",
+        "参数污染",
+        "http-parameter-pollution",
+        "websocket"
+      ],
+      "channel": "A",
+      "s21": [],
+      "playbook": "web-cache-deception",
+      "src": "logic_vuln.md §0.5；src8 实证 `缓存投毒`",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-20",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "登录门控≠安全（未登录仍渲染业务内容）",
+      "see": "页面 header(location) 跳转后缺 exit、登录检查只在前端、部分端点无会话校验",
+      "guess": "「需登录」不是安全边界——跳转不中断渲染时未登录仍拿到业务内容；登录后端点沿用同一不可信入参",
+      "test": "匿名会话直接请求业务端点观察是否渲染内容（L0）",
+      "kinds": [
+        "认证绕过",
+        "未授权访问",
+        "登录门控",
+        "防护绕过",
+        "anonymous-access"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "authbypass-authentication-flaws",
+      "src": "pikachu39 实证「登录不构成安全边界」；memory §0.2 红线边界澄清",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-21",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "安全响应头/明文传输/证书配置",
+      "see": "HTTPS 响应头缺 HSTS/CSP/X-Frame-Options、http:// 可达、证书链不全",
+      "guess": "响应头与传输层配置缺陷——系统性横向类（CP6）逐台交代",
+      "test": "只读响应头与证书链（L0）",
+      "kinds": [
+        "安全响应头",
+        "安全响应头缺失",
+        "security-headers",
+        "tls",
+        "明文传输",
+        "明文scheme传输票据",
+        "hsts",
+        "证书"
+      ],
+      "channel": "A",
+      "s21": [],
+      "playbook": "security-headers",
+      "src": "logic_vuln.md §0.5 传输环节；src7 实证 `安全响应头缺失`",
+      "web_horizontal": true
+    },
+    {
+      "id": "W-22",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "CSRF/点击劫持（状态变更类）",
+      "see": "状态变更请求无 token/Origin 校验、页面可被 iframe 嵌套",
+      "guess": "跨站伪造状态变更（改密/改邮箱/删对象）；frame-ancestors 缺失致点击劫持",
+      "test": "只观察响应头与 token 校验逻辑（L0/L2，不对自己账号做真实变更外的伪造）",
+      "kinds": [
+        "csrf",
+        "跨站请求伪造",
+        "clickjacking",
+        "点击劫持",
+        "frame-ancestors"
+      ],
+      "channel": "A",
+      "s21": [],
+      "playbook": "csrf-cross-site-request-forgery",
+      "src": "logic_vuln.md §0.5 会话与状态变更环节",
+      "web_horizontal": true
+    },
+    {
+      "id": "I-01",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "镜像仓库匿名拉取/推送覆盖（供应链）",
+      "see": "Harbor/Artifactory/registry API（端口 5000/8082）、/v2/ 端点",
+      "guess": "匿名可拉取受保护镜像（含层内凭据）；匿名 push 可覆盖官方镜像 → 供应链投毒",
+      "test": "匿名 L0 拉取 manifest/tag 列表观察 401/200；不推送任何层",
+      "kinds": [
+        "越权",
+        "未授权访问",
+        "匿名拉取",
+        "供应链",
+        "镜像仓库",
+        "harbor",
+        "registry"
+      ],
+      "channel": "B",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "non-web-targets-methodology",
+      "src": "asset_templates/cloud.md 镜像仓库模板；memory 复盘 Harbor 匿名拉取 a large volume",
+      "label_kw": [
+        "镜像仓库",
+        "镜像",
+        "harbor",
+        "artifactory",
+        "docker registry",
+        "容器镜像",
+        "镜像服务"
+      ]
+    },
+    {
+      "id": "I-02",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "对象存储公共桶列举/直读/预签名 URL 可枚举",
+      "see": "OSS/S3/MinIO/COS（?list-type=2、XML 桶列表、403 只挡写）",
+      "guess": "桶策略只挡写不挡读 → 匿名列举+直读；预签名 URL 可枚举或过期时间过长",
+      "test": "匿名 L0 列举与错参 key 观察 200/NoSuchKey（L0，不批量下载）",
+      "kinds": [
+        "对象存储",
+        "桶列举",
+        "未授权访问",
+        "预签名",
+        "s3",
+        "oss",
+        "minio",
+        "公共桶"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "non-web-targets-methodology",
+      "src": "asset_templates/cloud.md 对象存储模板；src9 实证 `S3 website catch-all 掩盖`",
+      "label_kw": [
+        "对象存储",
+        "s3",
+        "oss",
+        "minio",
+        "cos",
+        "桶",
+        "nas",
+        "文件存储"
+      ]
+    },
+    {
+      "id": "I-03",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "代码仓库可见性误配/裸仓库打包/CI 密钥在日志",
+      "see": "GitLab/Gitea/自建 Git（`/-/`、`/api/v4/`）、.git 可读、构建日志页",
+      "guess": "仓库可见性误配（内部项目匿名可读）；.git/裸仓库打包下载；CI 密钥在构建日志明文",
+      "test": "匿名 L0 访问项目页与 .git/HEAD 观察 200/404（不下载真实仓库内容）",
+      "kinds": [
+        "信息泄露",
+        "代码仓库",
+        "gitlab",
+        "gitea",
+        "ci",
+        "密钥泄露",
+        "源码泄露",
+        "可见性"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "non-web-targets-methodology",
+      "src": "asset_templates/cloud.md 代码仓库模板",
+      "label_kw": [
+        "代码仓库",
+        "gitlab",
+        "gitea",
+        "git 仓库",
+        "仓库",
+        "源码仓库",
+        "代码托管"
+      ]
+    },
+    {
+      "id": "I-04",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "CI-CD 构建未签名/参数化构建脚本注入",
+      "see": "Jenkins/ArgoCD/Drone（/job/、/blue）、参数化构建表单",
+      "guess": "构建产物未签名 → 投放链可投毒；参数化构建参数进入脚本 → 命令注入",
+      "test": "只读构建配置与历史（L0），不触发真实构建",
+      "kinds": [
+        "代码注入",
+        "ci",
+        "供应链",
+        "构建",
+        "jenkins",
+        "argocd",
+        "命令注入"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "non-web-targets-methodology",
+      "src": "asset_templates/cloud.md CI-CD 模板",
+      "label_kw": [
+        "ci/cd",
+        "ci-cd",
+        "cicd",
+        "jenkins",
+        "argocd",
+        "drone",
+        "流水线",
+        "构建",
+        "持续集成",
+        "持续部署"
+      ]
+    },
+    {
+      "id": "I-05",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "K8s/容器面板 RBAC 过宽/未授权 API",
+      "see": "K8s dashboard/Rancher/OpenShift（/api/、/apis/、kubeconfig 下载点）",
+      "guess": "RBAC 过宽（匿名/低权可 list secrets）；Secret 明文挂载；exec 进 Pod",
+      "test": "匿名 L0 访问 /api 与 /version 观察 403/200（不 list 真实 secret 内容）",
+      "kinds": [
+        "越权",
+        "k8s",
+        "kubernetes",
+        "rbac",
+        "未授权访问",
+        "容器",
+        "rancher"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "non-web-targets-methodology",
+      "src": "asset_templates/cloud.md K8s 模板",
+      "label_kw": [
+        "k8s",
+        "kubernetes",
+        "rancher",
+        "openshift",
+        "容器",
+        "docker",
+        "集群"
+      ]
+    },
+    {
+      "id": "I-06",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "DB/中间件/配置中心面板未授权直读/默认口令",
+      "see": "phpMyAdmin/Redis Commander/Kibana/Nacos/Apollo/Consul（/v1/cs/configs 等）",
+      "guess": "未授权 API 直读数据；默认口令；数据源凭据/AK-SK 明文下发",
+      "test": "匿名 L0 探测入口与 canary 基线（不读真实数据内容）",
+      "kinds": [
+        "认证绕过",
+        "默认口令",
+        "未授权访问",
+        "配置泄露",
+        "nacos",
+        "apollo",
+        "consul",
+        "phpmyadmin",
+        "kibana",
+        "面板"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "authbypass-authentication-flaws",
+      "src": "asset_templates/infra_services.md；logic_vuln.md §0 前置分流表",
+      "label_kw": [
+        "phpmyadmin",
+        "nacos",
+        "apollo",
+        "consul",
+        "kibana",
+        "eureka",
+        "注册中心",
+        "配置中心",
+        "数据库面板",
+        "中间件",
+        "redis",
+        "消息队列",
+        "qlik",
+        "bi(",
+        "bi（",
+        "远程支持",
+        "bomgar",
+        "beyondtrust",
+        "密钥管理",
+        "kms"
+      ]
+    },
+    {
+      "id": "I-07",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "监控面板未授权 API/数据源凭据/面板 SSRF",
+      "see": "Grafana/Prometheus/Zabbix（/api/datasources、/api/search）",
+      "guess": "未授权 API 读数据源与凭据；数据源代理可打内网（SSRF）",
+      "test": "匿名 L0 访问 /api/datasources 观察 401/200（不读凭据明文）",
+      "kinds": [
+        "未授权访问",
+        "ssrf",
+        "监控",
+        "grafana",
+        "prometheus",
+        "zabbix",
+        "凭据泄露"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "ssrf-server-side-request-forgery",
+      "src": "asset_templates/infra_services.md；logic_vuln.md §0 前置分流表",
+      "label_kw": [
+        "监控",
+        "grafana",
+        "prometheus",
+        "zabbix",
+        "skywalking",
+        "sentinel",
+        "可观测"
+      ]
+    },
+    {
+      "id": "I-08",
+      "scope": [
+        "nonweb_infra"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "云 IAM/提权链（PassRole/IMDSv1/角色可 Assume）",
+      "see": "云 API 端点、实例元数据服务可达、角色切换接口",
+      "guess": "过宽 IAM 策略 → PassRole+Lambda/IMDSv1 凭证窃取 → 提权链",
+      "test": "只观察策略与元数据可达性（L0），不窃取真实凭证",
+      "kinds": [
+        "越权",
+        "iam",
+        "提权",
+        "云",
+        "passrole",
+        "imds",
+        "元数据"
+      ],
+      "channel": "B",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "non-web-targets-methodology",
+      "src": "asset_templates/cloud.md 云 IAM 模板（v3.1 提权链）",
+      "label_kw": [
+        "iam",
+        "提权",
+        "云账号",
+        "imds",
+        "元数据",
+        "passrole",
+        "云控制台",
+        "云 api"
+      ]
+    },
+    {
+      "id": "M-01",
+      "scope": [
+        "mobile_special"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "导出组件暴露（Activity/Service/Provider/Broadcast）",
+      "see": "AndroidManifest exported=true 组件、deeplink intent-filter",
+      "guess": "导出组件可被第三方应用直接拉起 → 绕过登录态/越权访问内部界面与数据",
+      "test": "adb am start/content query 只读观察（L0/L1，不写不删）",
+      "kinds": [
+        "组件暴露",
+        "exported",
+        "android",
+        "activity",
+        "provider",
+        "broadcast",
+        "deeplink"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "android-component-exposure",
+      "src": "asset_templates/mobile_special.md；mobile_logic_vuln.md §0"
+    },
+    {
+      "id": "M-02",
+      "scope": [
+        "mobile_special"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "WebView/JSBridge/deeplink 外部输入直通高权限",
+      "see": "WebView addJavascriptInterface、deeplink 参数进入 loadUrl/eval、file:// 域",
+      "guess": "外部输入直通高权限操作（任意命令、本地文件读、界面伪造）",
+      "test": "构造只读 deeplink 观察渲染与桥方法暴露（L0）",
+      "kinds": [
+        "webview",
+        "jsbridge",
+        "deeplink",
+        "android",
+        "javascript-interface"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "android-webview-jsbridge",
+      "src": "asset_templates/mobile_special.md"
+    },
+    {
+      "id": "M-03",
+      "scope": [
+        "mobile_special"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "本地存储明文（DB/文件/SharedPreferences）",
+      "see": "root 设备可拉的 app 数据目录、备份允许（allowBackup）",
+      "guess": "token/凭据/PII 明文落盘 → 备份或 root 即可提取",
+      "test": "只读本地存储文件观察明文形态（L0，不动线上数据）",
+      "kinds": [
+        "不安全存储",
+        "android",
+        "明文存储",
+        "sharedpreferences",
+        "sqlite",
+        "备份"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "android-insecure-storage",
+      "src": "asset_templates/mobile_special.md"
+    },
+    {
+      "id": "M-04",
+      "scope": [
+        "mobile_special"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "传输明文/证书校验缺陷",
+      "see": "http:// 端点、自定义 TrustManager、cleartext 配置",
+      "guess": "明文传输敏感数据；证书校验可绕过 → 中间人可读可改",
+      "test": "只读网络配置与证书固定形态（L0）",
+      "kinds": [
+        "明文传输",
+        "android",
+        "tls",
+        "证书校验",
+        "cleartext",
+        "中间人"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "android-cleartext-transmission",
+      "src": "asset_templates/mobile_special.md"
+    },
+    {
+      "id": "M-05",
+      "scope": [
+        "mobile_special"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "加密误用/硬编码密钥",
+      "see": "so/jar 内密钥常量、ECB/静态 IV、自研加密",
+      "guess": "硬编码密钥 + 弱算法 → 本地加密可脱壳还原",
+      "test": "静态抽取密钥与算法形态（L0）",
+      "kinds": [
+        "加密",
+        "android",
+        "硬编码密钥",
+        "ecb",
+        "弱算法",
+        "crypto"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "android-crypto-misuse",
+      "src": "asset_templates/mobile_special.md"
+    },
+    {
+      "id": "M-06",
+      "scope": [
+        "mobile_special"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "权限过度/隐私数据经组件暴露",
+      "see": "危险权限申请、相册/通讯录/定位经导出 Provider 或 Intent 外泄",
+      "guess": "过度权限 + 隐私数据经组件暴露 → 第三方应用可读他人那份",
+      "test": "只读权限清单与 Provider 暴露形态（L0）",
+      "kinds": [
+        "权限",
+        "隐私",
+        "android",
+        "过度权限",
+        "pii",
+        "个人信息"
+      ],
+      "channel": "B",
+      "s21": [
+        "高价值"
+      ],
+      "playbook": "android-permission-privacy",
+      "src": "asset_templates/mobile_special.md；mobile_logic_vuln.md §0「数据」问"
+    },
+    {
+      "id": "G-01",
+      "scope": [
+        "generic"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "登录门控≠安全（认证面门控不代表功能面）",
+      "see": "任何「需要登录」的资产——密码重置/找回/注册/验证码按设计即未授权可调用",
+      "guess": "认证面门控 ≠ 功能面安全：未授权可调用的认证面（注册/重置/验证码）+ 登录后端点沿用同一不可信入参",
+      "test": "匿名会话直接调认证面端点观察响应（L0）",
+      "kinds": [
+        "认证绕过",
+        "未授权访问",
+        "登录门控",
+        "anonymous-access"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "authbypass-authentication-flaws",
+      "src": "memory §0.2「登录门控≠安全」；pikachu39 实证"
+    },
+    {
+      "id": "G-02",
+      "scope": [
+        "generic"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "响应体差异/错误页信息泄露（含未捕获异常堆栈）",
+      "see": "错误页/异常页/调试响应、404 与业务 404 的体差",
+      "guess": "未捕获异常堆栈、内部主机名/版本/路径泄露；畸形参数触发与正常参数不同的错误形态",
+      "test": "错参与不存在 canary 建基线再判命中（防 catch-all 兜底误报）",
+      "kinds": [
+        "信息泄露",
+        "信息泄漏",
+        "堆栈",
+        "未捕获异常",
+        "异常",
+        "配置泄露",
+        "错误页"
+      ],
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "playbook": "privacy-pii-disclosure",
+      "src": "roadmap_candidates.md 实证 `未捕获异常 / 信息泄露`、`空参数 vs 缺参数语义差`；src8/src9 实证"
+    },
+    {
+      "id": "W-23",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "并发竞争（额度/次数/库存/券/秒杀）",
+      "channel": "B",
+      "s21": [],
+      "see": "有额度/次数/频率/库存/优惠券/秒杀；同一写操作可并发提交",
+      "guess": "并发/并行提交可重复享受（超发/重复提现/越权并行改同一对象）——单请求测不出，必须并发",
+      "test": "并发重放同一请求观察是否重复生效（L2，不真刷量、不真改他人数据）",
+      "kinds": [
+        "竞态",
+        "race",
+        "并发",
+        "race-condition",
+        "重复提交",
+        "秒杀超卖",
+        "并发越权"
+      ],
+      "playbook": "race-condition",
+      "src": "route-triggers.md §四 业务/资金/风控；logic_vuln.md §0 额度/频率行"
+    },
+    {
+      "id": "W-24",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "上传点恶意文件/扩展名绕过/Content-Type 不校验",
+      "channel": "A",
+      "s21": [],
+      "see": "头像/附件/导入/编辑器上传点；或能控制服务端文件名/路径",
+      "guess": "扩展名/Content-Type/MIME 不校验 → Webshell/存储型 XSS/覆盖敏感文件",
+      "test": "传无害 .txt + 改 Content-Type/扩展名观察响应（L2，不传真实恶意载荷）",
+      "kinds": [
+        "上传",
+        "文件上传",
+        "webshell",
+        "扩展名绕过",
+        "上传绕过"
+      ],
+      "playbook": "upload-insecure-files",
+      "src": "route-triggers.md §五 文件与解析面；logic_vuln.md §0 上传/导入行"
+    },
+    {
+      "id": "W-25",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "导出 Excel/CSV 单元格公式注入",
+      "channel": "A",
+      "s21": [],
+      "see": "数据要导出成 Excel/CSV 供下载；用户可控内容进单元格",
+      "guess": "单元格内容被当公式执行 → 命令执行/数据外带/钓鱼（最常被忘的类）",
+      "test": "单元格塞 =cmd| 等公式观察导出文件行为（L2，不真执行系统命令）",
+      "kinds": [
+        "csv",
+        "公式注入",
+        "csv-formula",
+        "csv注入",
+        "导出"
+      ],
+      "playbook": "csv-formula-injection",
+      "src": "route-triggers.md §二 协议与传输层；logic_vuln.md §0 导出行"
+    },
+    {
+      "id": "W-26",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "参数进 HTTP 头/CRLF 响应拆分",
+      "channel": "A",
+      "s21": [],
+      "see": "参数可能进 Location/Set-Cookie/邮件头/重定向头；可控回车换行",
+      "guess": "注入 CRLF 拆分响应头 → 头注入/响应拆分/缓存投毒前置",
+      "test": "参数塞 %0d%0a 观察响应头是否多出一行（L0，不真注入恶意头）",
+      "kinds": [
+        "crlf",
+        "头注入",
+        "响应拆分",
+        "crlf注入"
+      ],
+      "playbook": "crlf-injection",
+      "src": "route-triggers.md §二 协议与传输层"
+    },
+    {
+      "id": "W-27",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "HTTP 请求走私（CDN/反代多实例解析不一致）",
+      "channel": "A",
+      "s21": [],
+      "see": "目标有 CDN/反代且前后端解析可能不一致（多实例链路）",
+      "guess": "前后端对 Content-Length/Transfer-Encoding 解析不一致 → 走私绕过前端控制",
+      "test": "仅 L0 探测解析差异（**需明确授权才推进**，易影响业务）",
+      "kinds": [
+        "走私",
+        "smuggling",
+        "请求走私",
+        "http-smuggling"
+      ],
+      "playbook": "request-smuggling",
+      "src": "route-triggers.md §二 协议与传输层（需明确授权）"
+    },
+    {
+      "id": "W-28",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "依赖混淆（外部 registry 同名高版本劫持内部包）",
+      "channel": "A",
+      "s21": [],
+      "see": "引用外部 registry 的依赖/锁文件可见/CDN 资源缺 SRI/暴露 CI-CD 页",
+      "guess": "内部私有包名被外部 registry 同名更高版本劫持 → 构建投毒",
+      "test": "只读依赖清单与 registry 配置（L0，不发布任何包）",
+      "kinds": [
+        "依赖混淆",
+        "dependency-confusion",
+        "供应链",
+        "构建投毒"
+      ],
+      "playbook": "dependency-confusion",
+      "src": "route-triggers.md §六 代码/依赖/架构级；logic_vuln.md §0 前置分流表"
+    },
+    {
+      "id": "W-29",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "原型链污染（Node/Express 可控合并）",
+      "channel": "A",
+      "s21": [],
+      "see": "出现 __proto__/constructor/prototype 可控合并；Node/Express 应用",
+      "guess": "合并用户输入污染 Object.prototype → 鉴权绕过/RCE 前置",
+      "test": "只读探测合并点（L0，不真污染全局原型）",
+      "kinds": [
+        "原型链",
+        "prototype-pollution",
+        "proto污染",
+        "原型链污染"
+      ],
+      "playbook": "prototype-pollution",
+      "src": "route-triggers.md §六 代码/依赖/架构级；logic_vuln.md §0 前置分流表"
+    },
+    {
+      "id": "W-30",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "类型杂耍（PHP/Node 松散比较/数组绕过）",
+      "channel": "A",
+      "s21": [],
+      "see": "参数做类型判断（数字/字符串/布尔）；密码/令牌/金额比较；PHP/Node 应用",
+      "guess": "松散比较/数组传入/类型混淆 → 鉴权绕过或逻辑缺陷",
+      "test": "传数组/字符串混淆观察比较结果（L2，不真绕过鉴权）",
+      "kinds": [
+        "类型杂耍",
+        "type-juggling",
+        "松散比较",
+        "类型混淆"
+      ],
+      "playbook": "type-juggling",
+      "src": "route-triggers.md §六 代码/依赖/架构级"
+    },
+    {
+      "id": "W-31",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "XSLT 注入（XML 转换可控）",
+      "channel": "A",
+      "s21": [],
+      "see": "接口/功能处理 XML 转换（XSLT/XSL-FO）",
+      "guess": "XSLT 可控 → 本地文件读取/SSRF/命令执行",
+      "test": "注入 xslt 指令观察响应（L2，不真读敏感文件）",
+      "kinds": [
+        "xslt",
+        "xslt-injection",
+        "xml转换",
+        "xslt注入"
+      ],
+      "playbook": "xslt-injection",
+      "src": "route-triggers.md §六 代码/依赖/架构级"
+    },
+    {
+      "id": "W-32",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "EL/OGNL/SpEL 表达式注入",
+      "channel": "A",
+      "s21": [],
+      "see": "出现 ${}/#{/T(...) 且表达式可被外部配置；Java 技术栈",
+      "guess": "表达式被外部输入控制 → 远程代码执行",
+      "test": "注入无害表达式观察是否求值（L2，不真执行系统命令）",
+      "kinds": [
+        "el注入",
+        "表达式注入",
+        "ognl",
+        "spel",
+        "expression-language",
+        "el表达式"
+      ],
+      "playbook": "expression-language-injection",
+      "src": "route-triggers.md §六 代码/依赖/架构级"
+    },
+    {
+      "id": "W-33",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "AI/LLM 提示注入·越狱·工具描述投毒",
+      "channel": "B",
+      "s21": [],
+      "see": "站点有 AI 问答/智能客服/内容生成/文档总结；或 RAG/知识库；或目标是 Agent（工具调用/长期记忆/多智能体）",
+      "guess": "提示注入→越狱/数据外带/工具调用滥用/记忆投毒——业务上「用 AI 处理用户输入」即触发",
+      "test": "构造提示词观察越狱/外带/工具误调用（L2，不真外带敏感数据）",
+      "kinds": [
+        "ai",
+        "llm",
+        "提示注入",
+        "提示词注入",
+        "越狱",
+        "ai-llm",
+        "大模型安全"
+      ],
+      "playbook": "ai-llm-security",
+      "src": "route-triggers.md §七 AI/Agent 面"
+    },
+    {
+      "id": "W-34",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "XPath 查询注入（XML 登录/XML 数据库）",
+      "channel": "A",
+      "s21": [],
+      "see": "输入拼进 XPath 表达式（XML 登录框、XML 数据库查询、SOAP 过滤、`//user[name=`）",
+      "guess": "输入未转义进 XPath → 认证绕过或节点提取",
+      "test": "单引号触错确认拼接；`'` or `1'='1` 登录绕过；`count()` 盲注（L2，不提取 PII）",
+      "kinds": [
+        "xpath注入",
+        "xpath",
+        "xpath injection",
+        "xml查询注入",
+        "xpath注入绕过"
+      ],
+      "playbook": "xpath-injection",
+      "src": "route-triggers.md §一 注入与客户端 / xpath-injection SKILL"
+    },
+    {
+      "id": "W-35",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "LDAP 过滤器注入（AD/目录登录）",
+      "channel": "A",
+      "s21": [],
+      "see": "输入拼进 LDAP 过滤器（`(uid=$u)` AD/目录登录、目录查询、`objectClass`）",
+      "guess": "输入未转义进 LDAP 过滤器 → 认证绕过或目录枚举",
+      "test": "`*` 列举全部；`)(uid=*))(&(1=1` 登录绕过（L2，不枚举整树落盘）",
+      "kinds": [
+        "ldap注入",
+        "ldap",
+        "ldap injection",
+        "目录注入",
+        "ad注入"
+      ],
+      "playbook": "ldap-injection",
+      "src": "route-triggers.md §一 注入与客户端 / ldap-injection SKILL"
+    },
+    {
+      "id": "W-36",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "前端模板注入（CSTI）",
+      "channel": "A",
+      "s21": [],
+      "see": "用户输入被前端模板引擎回显（Angular/Vue/Handlebars `{{ }}`、Twig）",
+      "guess": "输入被前端模板求值 → sandbox escape/JS 执行",
+      "test": "`{{7*7}}` 是否变 49；Angular sandbox escape 可达性（L2，不挂持久 XSS）",
+      "kinds": [
+        "csti",
+        "客户端模板注入",
+        "前端模板注入",
+        "angular",
+        "angularjs",
+        "handlebars",
+        "mustache",
+        "模板注入"
+      ],
+      "playbook": "client-side-template-injection",
+      "src": "route-triggers.md §一 注入与客户端 / client-side-template-injection SKILL"
+    },
+    {
+      "id": "W-37",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "Web 缓存投毒（未 keyed 输入 + 缓存命中）",
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "see": "响应回显未参与 cache key 的输入（`X-Forwarded-Host`/`Accept-Language`/任意头）且前置缓存层（CDN/反代）",
+      "guess": "未 keyed 输入影响响应且被缓存 → 投毒所有用户",
+      "test": "识别未 keyed 头/参数注入 XSS → 换身份（无 cookie）重取确认缓存命中带回毒内容（L2，只投无害标记）",
+      "kinds": [
+        "缓存投毒",
+        "cache poisoning",
+        "web cache poisoning",
+        "缓存污染",
+        "cdn投毒"
+      ],
+      "playbook": "web-cache-poisoning",
+      "src": "route-triggers.md §二 协议与传输层 / web-cache-poisoning SKILL"
+    },
+    {
+      "id": "W-38",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "DNS 重绑定（绕过 resolve-once SSRF allowlist）",
+      "channel": "A",
+      "s21": [
+        "高价值"
+      ],
+      "see": "服务端请求用户提供的域名（预览/Webhook/URL 导入）且只解析一次做 IP 校验（直接内网 IP 被拒但域名放行）",
+      "guess": "自建 TTL=0 双解析域名 → 第一次公网过校验、第二次内网实际请求",
+      "test": "直接内网 IP 被拒/域名放行 差分成立；自建权威 DNS 验证二次解析不一致（L3 仅授权靶场，不指向真实内网）",
+      "kinds": [
+        "dns重绑定",
+        "dns rebinding",
+        "dns-rebinding",
+        "重绑定",
+        "ssrf绕过",
+        "resolve-once绕过"
+      ],
+      "playbook": "dns-rebinding",
+      "src": "route-triggers.md §二 协议与传输层 / dns-rebinding SKILL"
+    },
+    {
+      "id": "W-39",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "HTTP/2 实现缺陷（Rapid Reset/CONTINUATION flood/降级边界）",
+      "channel": "A",
+      "s21": [],
+      "see": "边缘支持 HTTP/2（ALPN h2）且前置反代/负载均衡",
+      "guess": "H2 实现缺陷 → 资源耗尽/降级走私",
+      "test": "Rapid Reset 低速率差分；CONTINUATION flood 缓冲增长（L3 仅授权环境、极低速、不实际打瘫）",
+      "kinds": [
+        "http2",
+        "http/2",
+        "rapid reset",
+        "continuation flood",
+        "h2攻击",
+        "降级走私"
+      ],
+      "playbook": "http2-attacks",
+      "src": "route-triggers.md §二 协议与传输层 / http2-attacks SKILL"
+    },
+    {
+      "id": "W-40",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "批量赋值/字段越权（role/balance/isAdmin 被客户端覆盖）",
+      "channel": "A",
+      "s21": [
+        "高价值",
+        "标准"
+      ],
+      "see": "写接口（PUT/PATCH/POST）JSON 字段由客户端控制；注册/资料更新/下单；隐藏字段",
+      "guess": "请求体整体反序列化 → 客户端覆盖服务端属性（role/balance/verified）提权",
+      "test": "JSON 附加 role:admin/balance:0/verified:true；改前快照改后读回确认生效（L2，对自身账户、不滥用）",
+      "kinds": [
+        "批量赋值",
+        "mass assignment",
+        "mass-assignment",
+        "字段越权",
+        "属性覆盖",
+        "自动绑定",
+        "对象绑定"
+      ],
+      "playbook": "mass-assignment",
+      "src": "route-triggers.md §三 认证/授权/API / mass-assignment SKILL"
+    },
+    {
+      "id": "W-41",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值",
+        "标准"
+      ],
+      "form": "XML 实体展开 DoS（十亿笑声/Quadratic）",
+      "channel": "A",
+      "s21": [],
+      "see": "解析 XML 且未禁用 DTD/实体展开（SOAP/XML-RPC/SAML/XML 上传）",
+      "guess": "嵌套实体指数级展开 → 解析器资源耗尽",
+      "test": "Billion Laughs 单 payload 低速差分（L3 仅授权环境、单 payload、不实际打瘫）",
+      "kinds": [
+        "xml炸弹",
+        "xml bomb",
+        "billion laughs",
+        "十亿笑声",
+        "实体展开",
+        "xml dos"
+      ],
+      "playbook": "xml-bomb",
+      "src": "route-triggers.md §五 文件与解析面 / xml-bomb SKILL"
+    },
+    {
+      "id": "W-42",
+      "scope": [
+        "web"
+      ],
+      "tiers": [
+        "高价值"
+      ],
+      "form": "子域接管（DNS 悬空/CNAME 指向已释放第三方）",
+      "channel": "B",
+      "s21": [],
+      "see": "recon 发现 CNAME 指向第三方平台（GitHub Pages/S3/CloudFront/Heroku/Azure/Shopify）且返回 NXDOMAIN/默认页",
+      "guess": "第三方资源已释放但 DNS 记录未删 → 可认领托管内容劫持子域",
+      "test": "确认 CNAME 目标 404/默认可用页；平台精确同名认领验证（L3 仅授权域名、只验证不挂载恶意内容）",
+      "kinds": [
+        "子域接管",
+        "subdomain takeover",
+        "subdomain-takeover",
+        "域名接管",
+        "悬空dns",
+        "dangling dns",
+        "cname接管"
+      ],
+      "playbook": "subdomain-takeover",
+      "src": "route-triggers.md §八 基础设施/资产类型面 / subdomain-takeover SKILL"
+    }
+  ]
+}

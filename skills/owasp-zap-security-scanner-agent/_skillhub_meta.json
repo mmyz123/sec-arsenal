@@ -1,0 +1,9 @@
+{
+  "slug": "owasp-zap-security-scanner-agent",
+  "name": "OWASP ZAP Security Scanner Agent",
+  "version": "1.0.0",
+  "installedAt": 1784740000672,
+  "source": "skillhub",
+  "iconDownloadFailedAt": 1793121841476,
+  "installedContentHash": "sha256:b11d759fecf10783516acb9b9fa602c9e97d5144ed42057cc18f729b1bd3c136"
+}
