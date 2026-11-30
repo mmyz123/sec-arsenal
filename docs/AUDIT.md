@@ -11,7 +11,7 @@
 
 | # | 问题 | 证据 | 处理 |
 |---|---|---|---|
-| 1 | 本机身份路径 | `C:\Users\<uid>` 约 96 处 / 35 文件（VulnShot、secdroid、sec-toolbox、sec-report 等） | 替换为 `<USERPROFILE>`，安装器写回本机路径 |
+| 1 | 本机身份路径 | 用户主目录下的身份路径约 96 处 / 35 文件（VulnShot、secdroid、sec-toolbox、sec-report 等） | 替换为 `<USERPROFILE>`，安装器写回本机路径 |
 | 2 | 真实客户根域白名单 | `redaction_policy.json` 等列出真实客户根域 | 替换为 `example.com` 系列占位域 |
 | 3 | 真实资产拓扑与测试结论 | secbrowser-agent SKILL.md 及 3 份备份，含真实子域、 bundle 泄露、UAT 后端拓扑 | 脱敏为占位域；删除全部 159 份 `.bak-*` 备份 |
 | 4 | 真实用户 ID | `userId=<11 位真实数字>` 类明文值 | 替换为测试值 |

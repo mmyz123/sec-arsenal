@@ -50,6 +50,7 @@ def _run_probe(image: str, *extra: str, timeout: float = 120) -> subprocess.Comp
     )
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell 5.1 仅 Windows 可用")
 def test_run_powershell_channel_hidden() -> None:
     from vulnshot.core.utils import run_powershell
     r = run_powershell("Write-Output (40+2)", as_command=True, timeout=30)
@@ -57,6 +58,7 @@ def test_run_powershell_channel_hidden() -> None:
     assert "42" in (r.stdout or "")
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell 5.1 仅 Windows 可用")
 def test_capture_list_windows_ok() -> None:
     from vulnshot.core.utils import run_powershell
     r = run_powershell(CAPTURE_PS1, "-ListWindows", timeout=30)
@@ -67,6 +69,7 @@ def test_capture_list_windows_ok() -> None:
     assert len(first) >= 2 and first[0].strip().isdigit(), f"unexpected row: {rows[0]!r}"
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell 5.1 仅 Windows 可用")
 def test_capture_missing_target_fails_clean(tmp_path: Path) -> None:
     from vulnshot.core.utils import run_powershell
     r = run_powershell(

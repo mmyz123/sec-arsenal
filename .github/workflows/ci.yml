@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  release-gate:
+    name: Release safety gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify redaction and JSON integrity
+        run: python tools/verify_release.py .
+      - name: Packaging sanity (version from source)
+        run: python tools/pack.py --check
+
+  python-tests:
+    name: Python suites (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [reconbot, VulnShot, SecDroid]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest Pillow numpy requests PyYAML psutil
+      # secars is a source package (no root pyproject): the installers expose it
+      # via PYTHONPATH, so CI must do the same or the compatibility shims break.
+      - name: Run unit tests
+        shell: bash
+        run: |
+          ROOT="$PWD"
+          case "${{ matrix.project }}" in
+            reconbot)
+              PYTHONPATH="$ROOT/src:$ROOT/apps/reconbot" python -m pytest apps/reconbot/tests -q ;;
+            VulnShot)
+              PYTHONPATH="$ROOT/src:$ROOT/apps/VulnShot/src" python -m pytest apps/VulnShot/tests -q ;;
+            SecDroid)
+              PYTHONPATH="$ROOT/src:$ROOT/apps/SecDroid/src" python -m pytest apps/SecDroid/tests/unit -q ;;
+          esac
+
+  secbrowser:
+    name: SecBrowser (C#)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        working-directory: apps/SecBrowser
+        run: dotnet build src/SecBrowser/SecBrowser.csproj -c Debug
+      - name: Test
+        working-directory: apps/SecBrowser
+        run: dotnet test tests/SecBrowser.Tests/SecBrowser.Tests.csproj -c Debug --no-build

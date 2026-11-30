@@ -9,15 +9,32 @@ from secars.core.severity import compute_severity, make_summary, needs_attention
 from secars.core.jsonio import safe_load_json
 from secars.core.log import get_logger as _get_logger
 from pathlib import Path as _Path
-_ROOT = str(_Path(__file__).resolve().parents[2])
+_CORE_DIR = _Path(__file__).resolve().parent
+_ROOT = str(_CORE_DIR.parents[1])
 
 _log = _get_logger(__name__)
 
 _POLICY_CACHE = None
 
 
+def _default_policy_candidates():
+    """Locate redact_policy.json across source-tree and installed layouts.
+
+    The engine was extracted from VulnShot into secars.core, so the policy file
+    stayed with the app while the module moved. Try the app root first, then
+    the repo root / src tree, then a packaged copy next to the core module.
+    """
+    repo = _CORE_DIR.parents[2] if len(_CORE_DIR.parents) > 2 else _CORE_DIR
+    return [
+        str(repo / "apps" / "VulnShot" / "redact_policy.json"),
+        str(_CORE_DIR.parent.parent / "redact_policy.json"),
+        str(repo / "redact_policy.json"),
+        str(_CORE_DIR / "redact_policy.json"),
+    ]
+
+
 def load_policy(policy_path=None):
-    """Load redaction policy. Defaults to redact_policy.json in script dir.
+    """Load redaction policy. Defaults to redact_policy.json from known layouts.
 
     Explicit --policy path that does not exist is a hard error (exit 2);
     never silently returns an empty rule set (PII leak risk).
@@ -27,7 +44,8 @@ def load_policy(policy_path=None):
         return _POLICY_CACHE
     explicit = policy_path is not None
     if not policy_path:
-        policy_path = os.path.join(_ROOT, "redact_policy.json")
+        policy_path = next((p for p in _default_policy_candidates()
+                            if os.path.isfile(p)), _default_policy_candidates()[0])
     if not os.path.isfile(policy_path):
         if explicit:
             _log.error(f"error: policy file not found: {policy_path}；"

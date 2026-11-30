@@ -114,13 +114,13 @@ schtasks /create /tn sbh /tr "powershell -File <skill>\launch.ps1 -Headless" `
 
 **零号靶第二批实跑（2026-10-12 晚，A–F 全优化批，记录见 `sec_todo/2026-10-12/` 各 .log）**：
 
-8. **secbrowser 验收脚本实跑（B2）** ✅：`tests/acceptance_template.ps1` PASS=2 FAIL=0
+8. **secbrowser 验收脚本实跑（B2）** ✅：`skills/secbrowser-agent/tests/acceptance_template.ps1` PASS=2 FAIL=0
    （Assert-SecReady → /__reset 计数器清零 → agent.status → limit3 429×2→200 断言）；
-   `tests/Test-RefusedTarget.ps1` 全流程跑通（基线/WSL2 探测/远端/诱饵/E2E 五步）。
+   `skills/secbrowser-agent/tests/Test-RefusedTarget.ps1` 全流程跑通（基线/WSL2 探测/远端/诱饵/E2E 五步）。
    **抓出 3 个真 bug 已修**：param 块前 dot-source（ParserError 脚本全死）、
    `$iar.Wait()` AggregateException 未解包（脚本中止）、E2E verdict 只查 result 两处
    （实测失败响应在 `error.data.diagnostics.verdict` → no-verdict 误判）。
-   **基建补缺**：`tests/test_server.py` 历史上只被引用未落盘，已按 known-issues #14
+   **基建补缺**：`skills/secbrowser-agent/tests/test_server.py` 历史上只被引用未落盘，已按 known-issues #14
    端点语义补齐（8777，仅监听回环）；wsl.exe 被沙箱黑名单拦截（环境限制）加 `-SkipWsl`。
    **双栈差异实测**（#1 细化）：同一 `127.0.0.1:1`，.NET TcpClient 立即 refused-rst(10061)、
    secbrowser navigate 预检 3 次全 timeout——端口探针结论不可外推到浏览器预检。

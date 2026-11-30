@@ -33,8 +33,15 @@ CI 在干净环境执行同样的 build/test，配置见 `.github/workflows/ci.y
 | `src/SecBrowser/Core/Agent/` | RPC 服务实现与 `MethodCatalog` 方法注册表 |
 | `src/SecBrowser/Core/Agent/Services/` | 浏览器、抓包、重放、注入、OOB 等服务 |
 | `tests/SecBrowser.Tests/` | C# 测试，含契约一致性、PII 打码、脚本守卫 |
-| `tools/` | 性能基准与 WinUI 探针 |
+| `tools/` | 性能基准、WinUI 探针与错误码统计脚本 |
 | `docs/architecture.md` | 代码结构、RPC 契约约束与测试覆盖全表 |
+
+架构文档里的错误码数字可用脚本复跑核对，改 RPC 错误分类后应同步刷新：
+
+```bash
+python tools/count_error_codes.py
+python tools/triage_state_errors.py   # A 桶非零即退出码 1
+```
 
 ## 契约约束
 

@@ -144,10 +144,11 @@ secars-tool browser status         # SecBrowser RPC 状态（需先启动）
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.5.0
+python3 tools/pack.py --check      # 校验版本真相源与输入清单，不写 zip
+python3 tools/pack.py              # 产出 dist/sec-arsenal-<版本>.zip + checksums.txt
 ```
 
-产出 `dist/sec-arsenal-1.5.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
+版本号取自 `src/secars/__init__.py` 的 `__version__`，文件名与之自动一致；`--version` 仅在传入值与源码一致时才允许，避免旧版安装器混进新版包。打包时会逐条打印被排除的文件及原因（大文件、日志、本地基线等）。把 zip 与 `dist/checksums.txt` 作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。`dist/` 只保留当前版本，历史版本留在 GitHub Release。
 
 ## 外部依赖（需自备）
 

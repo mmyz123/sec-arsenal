@@ -38,13 +38,22 @@ WARN = {
     "password": re.compile(r"(?:password|passwd|secret)\s*[:=]\s*['\"]?[A-Za-z0-9]{8,}"),
 }
 
-def scan(patterns, label):
+def scan(patterns, label, skip_tests=False):
     total = 0
     examples = []
     for d, dirs, files in os.walk(root):
-        dirs[:] = [x for x in dirs if x not in {".git", "__pycache__", "publish", "bin", "obj"}]
+        dirs[:] = [x for x in dirs if x not in {
+            ".git", "__pycache__", "publish", "bin", "obj",
+            ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules",
+        }]
         for f in files:
             p = os.path.join(d, f)
+            rel = os.path.relpath(p, root)
+            # Test fixtures intentionally embed fake passwords / paths to exercise
+            # detection. WARN is advisory; BLOCK still scans every file including
+            # tests, so real secrets there are never exempted.
+            if skip_tests and ("tests" + os.sep) in rel.replace("/", os.sep):
+                continue
             try:
                 with open(p, "r", encoding="utf-8-sig") as fh:
                     text = fh.read()
@@ -54,14 +63,14 @@ def scan(patterns, label):
                 if rx.search(text):
                     total += 1
                     if len(examples) < 5:
-                        examples.append(f"{name}: {os.path.relpath(p, root)}")
+                        examples.append(f"{name}: {rel}")
     print(f"{label}: {total} hits")
     for e in examples:
         print("  " + e)
     return total
 
 bad = scan(BLOCK, "BLOCK")
-warn = scan(WARN, "WARN")
+warn = scan(WARN, "WARN", skip_tests=True)
 
 count = broken = 0
 for d, _, files in os.walk(root):

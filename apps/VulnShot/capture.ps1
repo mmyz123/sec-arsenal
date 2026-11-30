@@ -1,4 +1,4 @@
-<# 
+﻿<# 
 capture.ps1 - 纯截图器（PrintWindow，不含开窗逻辑）
 用法: powershell -ExecutionPolicy Bypass -File capture.ps1 -OutDir "C:\tmp\py" -Title "VULNSHOT_CMD_TEST"
 参数:
