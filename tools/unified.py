@@ -113,10 +113,17 @@ def copy_assets(pkg, root):
         if dst.exists():
             shutil.rmtree(dst)
         shutil.copytree(src, dst)
-    for doc in ("README.md", "SKILLS.md", "ARCHITECTURE.md", "LICENSE", "MANIFEST.md", "AUDIT.md", "SECURITY.md"):
+    for doc in ("README.md", "SKILLS.md", "LICENSE"):
         src = Path(pkg) / doc
         if src.is_file():
             shutil.copy2(src, root / doc)
+    docs_dir = root / "docs"
+    docs_dir.mkdir(exist_ok=True)
+    for doc in ("README.md", "ARCHITECTURE.md", "AUDIT.md", "MANIFEST.md", "SECURITY.md",
+                "CONTRIBUTING.md", "THIRD_PARTY_NOTICES.md"):
+        src = Path(pkg) / "docs" / doc
+        if src.is_file():
+            shutil.copy2(src, docs_dir / doc)
     ok("assets in " + str(root))
 
 
@@ -185,7 +192,11 @@ def link_assets(root, agent, home):
         links.append({"path": str(target), "kind": kind})
         linked += kind == "link"
         copied += kind == "copy"
-    catalog = root / "skills" / "SKILLS.md"
+    # SKILLS.md lives at the package root (the installers copy it from there).
+    # Fall back to skills/ for older packages that shipped it inside the tree.
+    catalog = root / "SKILLS.md"
+    if not catalog.is_file():
+        catalog = root / "skills" / "SKILLS.md"
     if catalog.is_file():
         shutil.copy2(catalog, skills_dst / "SKILLS.md")
         links.append({"path": str(skills_dst / "SKILLS.md"), "kind": "copy"})

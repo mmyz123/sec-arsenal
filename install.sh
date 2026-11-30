@@ -74,7 +74,7 @@ except Exception:
     data = {"name": "my-experts", "description": "my-experts marketplace (SecArsenal)", "plugins": []}
 plugins = [p for p in data.get("plugins", []) if p.get("name") != name]
 plugins.append({"name": name, "source": "./plugins/" + name,
-                "description": "SecArsenal vulnerability hunter", "version": "1.4.0"})
+                "description": "SecArsenal vulnerability hunter", "version": "1.5.0"})
 data["plugins"] = plugins
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
@@ -332,7 +332,7 @@ if comp in ("core", "all", "skills"):
 if comp in ("all", "apps"):
     base = os.path.join(wb, "apps", "sec-arsenal")
     paths.extend([os.path.join(base, x) for x in os.listdir(base)] if os.path.isdir(base) else [])
-json.dump({"version": "1.4.0", "workBuddyDir": wb, "source": src,
+json.dump({"version": "1.5.0", "workBuddyDir": wb, "source": src,
            "components": comp, "createdPaths": paths}, open(m, "w", encoding="utf-8"), indent=2)
 PY
 

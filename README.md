@@ -14,7 +14,7 @@
 
    Agent 会自己加载需要的 skill。也可以直接点名：「用 IDOR playbook 测这个接口」「切到安卓流分析这个 APK」「把结果按 sec-report 格式出报告」。
 
-装完想知道套件都能干什么 → 看 [SKILLS.md](SKILLS.md)；想搞清 skill / 专家 / 四个 app 之间怎么串 → 看 [ARCHITECTURE.md](ARCHITECTURE.md)。
+装完想知道套件都能干什么 → 看 [SKILLS.md](SKILLS.md)；想搞清 skill / 专家 / 四个 app 之间怎么串 → 看 [架构说明](docs/ARCHITECTURE.md)。文档都收在 [docs/](docs/) 下。
 
 ## 包含什么
 
@@ -22,13 +22,16 @@
 |---|---|
 | `skills/` | 工作流 skill（编排、浏览器、安卓、勘探、指纹、工具箱、报告）+ 53 个专项 playbook + 方法论参考 |
 | `experts/vuln-hunter/` | 「漏洞测试专家」Agent 定义（14 个可视化出图节点、四种视图） |
+| `src/secars/` | 统一 Python 包：`core/` 公共基座 + 四领域门面 + 浏览器 JSON-RPC 桥接 |
 | `apps/reconbot/` | 资产勘探器源码（Python） |
 | `apps/VulnShot/` | 证据截图与标注工具源码（Python + PowerShell） |
 | `apps/SecDroid/` | 安卓动态测试底座源码（Python） |
 | `apps/SecBrowser/` | 浏览器自动化底座**源码**（C#/.NET，不含 CEF 二进制） |
 | `tools/` | 跨 Agent 适配核心 `adapt.py`、安装自检 `doctor.py`、发布打包 `pack.py`、发布门禁 `verify_release.py` |
+| `docs/` | 架构、发布清单、脱敏审计、安全政策、贡献指南、第三方权利声明 |
+| `tests/` | 测试索引（各 app 的测试跟着自己的包走） |
 
-[SKILLS.md](SKILLS.md) 按使用阶段列出全部 88 个 skill 的「什么时候用」，是能力速查表。
+[SKILLS.md](SKILLS.md) 按使用阶段列出全部 88 个 skill 的「什么时候用」，是能力速查表。它留在根目录，因为安装器会把它一起复制到目标 Agent 的 skills 目录。
 
 ## 支持的 Agent
 
@@ -107,7 +110,7 @@ secars uninstall       # 卸载（保留统一根目录）
 四个 app 在源码层也整合进统一 Python 包 `src/secars/`：重复的公共实现（HTTP、限速、审计/日志、JSON、脱敏、工具函数）已收敛到 `secars.core` 单一权威实现，原路径保留为薄兼容层；领域代码走门面，SecBrowser 走 JSON-RPC 桥接。所有原入口与 skill 调用点不变。`bin/secars-tool*`（Windows/macOS/Linux）是统一工具链 CLI：
 
 ```bash
-secars-tool --version              # secars 1.4.0
+secars-tool --version              # secars 1.5.0
 secars-tool recon --help           # reconbot 资产枚举
 secars-tool shot <script> [args]   # VulnShot 证据标注
 secars-tool droid --help           # SecDroid 安卓采集
@@ -141,10 +144,10 @@ secars-tool browser status         # SecBrowser RPC 状态（需先启动）
 ### 发布者打包
 
 ```bash
-python3 tools/pack.py --version 1.4.0
+python3 tools/pack.py --version 1.5.0
 ```
 
-产出 `dist/sec-arsenal-1.4.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
+产出 `dist/sec-arsenal-1.5.0.zip` 和 `dist/checksums.txt`，文件名中的版本号与传入参数一致。把这两个文件作为 GitHub Release 的资产上传，安装器会自动下载并校验哈希。
 
 ## 外部依赖（需自备）
 
@@ -169,4 +172,4 @@ python3 tools/pack.py --version 1.4.0
 
 ## 合规
 
-发布前已做脱敏与许可审查，详见 `MANIFEST.md`、`AUDIT.md`、`SECURITY.md` 与 `LICENSE`。若在套件中发现残留的真实目标信息，请按 `SECURITY.md` 的方式报告。
+发布前已做脱敏与许可审查，详见 `docs/MANIFEST.md`、`docs/AUDIT.md`、`docs/THIRD_PARTY_NOTICES.md`、`docs/SECURITY.md` 与 `LICENSE`。若在套件中发现残留的真实目标信息，请按 `docs/SECURITY.md` 的方式报告。

@@ -59,7 +59,7 @@
 统一工具链 CLI（`secars-tool`，与布局管理器 `secars` 分开）：
 
 ```bash
-secars-tool --version              # secars 1.4.0
+secars-tool --version              # secars 1.5.0
 secars-tool recon --help           # 资产枚举（reconbot）
 secars-tool shot <script> [args]   # 证据截图标注（VulnShot）
 secars-tool droid --help           # 安卓采集（SecDroid）
@@ -88,10 +88,12 @@ SecBrowser 边界红线不变：只能通过 `browser.*` 桥接走 JSON-RPC，�
 ├── apps/                      SecBrowser / SecDroid / VulnShot / reconbot（原实现）
 ├── src/secars/                统一 Python 包（core 公共基座 + 四领域门面 + browser 桥接）
 ├── tools/                     unified.py / adapt.py / doctor.py / pack.py
+├── docs/                      架构 / 审计 / 清单 / 安全 / 贡献 / 第三方声明
+├── tests/                     测试索引（各 app 测试跟着自己的包走）
 ├── bin/secars*                布局管理 CLI
 ├── bin/secars-tool*           统一工具链 CLI（recon/shot/droid/browser）
 ├── config.json                安装配置与外部工具路径
-└── README.md / SKILLS.md / ARCHITECTURE.md / LICENSE ...
+└── README.md / SKILLS.md / LICENSE（安装器依赖，留在根目录）
 
 ~/.workbuddy/skills/            只放 junction 链接 → ~/sec-arsenal/skills/*
 ~/.claude/skills/               同上（Claude Code）
