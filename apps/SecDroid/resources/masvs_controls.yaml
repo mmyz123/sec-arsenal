@@ -1,0 +1,208 @@
+# SecDroid MASVS 控制覆盖矩阵（coverage spine · T1）
+# =====================================================
+# 枚举本地底座要支撑的 OWASP MASVS 控制（V1–V8 组织维度）。
+# 每条字段：
+#   id              控制 ID（MASVS-<域>-<序号>，与 findings 的 masvs_control 对齐）
+#   title           控制标题
+#   category        控制域（V1 架构 / V2 存储与隐私 / V3 密码学 / V4 认证与会话 /
+#                   V5 网络 / V6 平台交互 / V7 代码质量 / V8 反逆向）
+#   base_functions  覆盖它的本地底座函数名（metadata：底座"能测什么"）
+#   severity_weight 1–3，批量分诊 risk_score = Σ(SEV_RANK × severity_weight)
+#   agent_owned     true = 由上层 Agent 人工处理，底座只标 pending（不计入未覆盖）
+#
+# 注：T5 检查项（detect_ui_privacy / detect_log_leaks / detect_code_injection /
+#     detect_network_security）已落地，其覆盖的控制 base_functions 已补全；
+#     MASVS-ARCHITECTURE-1 由上层 Agent 人工负责（agent_owned），不计未覆盖。
+
+controls:
+  # ---------------- V1 架构与威胁建模（Agent 人工，底座只标 pending） ----------------
+  - id: MASVS-ARCHITECTURE-1
+    title: 架构威胁建模与授权测试边界
+    category: V1
+    base_functions: []
+    severity_weight: 2
+    agent_owned: true
+
+  # ---------------- V2 数据存储与隐私 ----------------
+  - id: MASVS-STORAGE-1
+    title: 隐私敏感数据最小化收集与外发受控
+    category: V2
+    base_functions:
+      - detect_overprivilege
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-STORAGE-2
+    title: 私有数据防备份提取、敏感凭据不明文落地
+    category: V2
+    base_functions:
+      - detect_insecure_storage
+      - detect_hardcoded_secrets
+      - manifest_baseline
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-STORAGE-3
+    title: 敏感信息不写入系统日志
+    category: V2
+    base_functions:
+      - detect_log_leaks
+    severity_weight: 2
+    agent_owned: false
+
+  - id: MASVS-STORAGE-4
+    title: 敏感数据不经剪贴板泄露
+    category: V2
+    base_functions:
+      - detect_ui_privacy
+    severity_weight: 1
+    agent_owned: false
+
+  - id: MASVS-STORAGE-5
+    title: 敏感界面防截图（FLAG_SECURE）与键盘缓存防护
+    category: V2
+    base_functions:
+      - detect_ui_privacy
+    severity_weight: 1
+    agent_owned: false
+
+  # ---------------- V3 密码学 ----------------
+  - id: MASVS-CRYPTO-1
+    title: 不使用过时/弱密码学算法与模式
+    category: V3
+    base_functions:
+      - detect_crypto_misuse
+      - frida_cipher_hook_script
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-CRYPTO-2
+    title: 密钥与 IV 不硬编码
+    category: V3
+    base_functions:
+      - detect_crypto_misuse
+      - detect_hardcoded_secrets
+    severity_weight: 3
+    agent_owned: false
+
+  # ---------------- V4 认证与会话（底座仅静态辅助，主要靠动态+Agent） ----------------
+  - id: MASVS-AUTH-1
+    title: 调试构建与认证会话安全（debuggable 等基线）
+    category: V4
+    base_functions:
+      - manifest_baseline
+    severity_weight: 2
+    agent_owned: false
+
+  # ---------------- V5 网络通信 ----------------
+  - id: MASVS-NETWORK-1
+    title: 传输加密与网络安全配置（防明文）
+    category: V5
+    base_functions:
+      - detect_cleartext
+      - manifest_baseline
+      - detect_network_security
+      - frida_ssl_pinning_bypass
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-NETWORK-2
+    title: 证书与主机名校验不可绕过
+    category: V5
+    base_functions:
+      - detect_cleartext
+      - detect_network_security
+      - frida_ssl_pinning_bypass
+    severity_weight: 3
+    agent_owned: false
+
+  # ---------------- V6 平台交互 ----------------
+  - id: MASVS-PLATFORM-1
+    title: 导出组件暴露面受控（exported 最小化 / 广播受保护）
+    category: V6
+    base_functions:
+      - analyze_exported
+      - find_broadcast_risk
+      - fuzz_intent
+    severity_weight: 2
+    agent_owned: false
+
+  - id: MASVS-PLATFORM-2
+    title: ContentProvider 访问受控（防遍历 / 防注入）
+    category: V6
+    base_functions:
+      - find_provider_traversal
+      - find_provider_sqli
+      - provider_query
+      - provider_injection_test
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-PLATFORM-3
+    title: WebView / JS 桥接口安全
+    category: V6
+    base_functions:
+      - detect_webview_issues
+      - webview_deep_audit
+      - enumerate_jni_symbols
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-PLATFORM-4
+    title: Deep link 与隐式 Intent 来源校验
+    category: V6
+    base_functions:
+      - list_deeplinks
+      - fuzz_deeplink
+      - deeplink_param_injection
+      - detect_code_injection
+    severity_weight: 2
+    agent_owned: false
+
+  # ---------------- V7 代码质量 ----------------
+  - id: MASVS-CODE-1
+    title: 代码注入与危险执行管控（RCE / JS 动态执行 / Fragment 注入）
+    category: V7
+    base_functions:
+      - detect_code_injection
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-CODE-2
+    title: 最小权限与安全编码实践（权限过度申请等）
+    category: V7
+    base_functions:
+      - detect_overprivilege
+      - extract_api_calls
+      - recover_kotlin_names
+    severity_weight: 2
+    agent_owned: false
+
+  # ---------------- V8 反逆向与加固 ----------------
+  - id: MASVS-RESILIENCE-1
+    title: 反逆向与加固保护（打包器 / root 检测 / 模拟器与时序对抗）
+    category: V8
+    base_functions:
+      - detect_packer
+      - detect_anti_analysis
+      - frida_root_bypass
+      - frida_ssl_pinning_bypass
+    severity_weight: 1
+    agent_owned: false
+
+  - id: MASVS-RESILIENCE-2
+    title: 反调试与反注入对抗（anti-debug / Frida / Xposed）
+    category: V8
+    base_functions:
+      - detect_anti_analysis
+      - frida_root_bypass
+    severity_weight: 3
+    agent_owned: false
+
+  - id: MASVS-RESILIENCE-3
+    title: 运行时完整性与防篡改校验（签名 / dex / CRC）
+    category: V8
+    base_functions:
+      - detect_anti_analysis
+    severity_weight: 2
+    agent_owned: false

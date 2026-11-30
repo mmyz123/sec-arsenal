@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 *.pyo
+*.log
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
@@ -39,10 +40,12 @@ evidence_*.txt
 results/
 output/
 
-# editor
+# editor / OS metadata
 .vscode/
 .idea/
 *.swp
+.DS_Store
+._*
 
 # local refactor baselines (not distributed)
 .src-baseline-*/
