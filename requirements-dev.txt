@@ -1,0 +1,9 @@
+# Development, test and release-gate dependencies.
+# CI installs this file; pre-commit hooks assume the same environment.
+
+pytest          # unit suites across reconbot / VulnShot / SecDroid
+Pillow          # VulnShot image annotation and golden-image assertions
+numpy           # image comparison helpers
+requests        # reconbot HTTP session shim
+PyYAML          # policy and config parsing
+psutil          # VulnShot process inspection

@@ -22,4 +22,4 @@
 
 ## 下架请求
 
-若某组件的权利人要求下架，请按 [SECURITY.md](SECURITY.md) 的联系方式提出，将立即移除。打包范围与脱敏处理细节见 [MANIFEST.md](MANIFEST.md)。
+若某组件的权利人要求下架，请按 [SECURITY.md](../SECURITY.md) 的联系方式提出，将立即移除。打包范围与脱敏处理细节见 [MANIFEST.md](MANIFEST.md)。

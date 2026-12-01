@@ -28,10 +28,13 @@
 | `apps/SecDroid/` | 安卓动态测试底座源码（Python） |
 | `apps/SecBrowser/` | 浏览器自动化底座**源码**（C#/.NET，不含 CEF 二进制） |
 | `tools/` | 跨 Agent 适配核心 `adapt.py`、安装自检 `doctor.py`、发布打包 `pack.py`、发布门禁 `verify_release.py` |
-| `docs/` | 架构、发布清单、脱敏审计、安全政策、贡献指南、第三方权利声明 |
+| `docs/` | 架构、发布清单、脱敏审计、第三方权利声明 |
 | `tests/` | 测试索引（各 app 的测试跟着自己的包走） |
+| `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` | 给 Agent 读的仓库入口：目录地图、红线与门禁 |
+| `registry.json` / `examples/` | 机器可读功能索引，以及可直接复制的最小示例 |
+| 根级治理文件 | `CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`CHANGELOG.md` |
 
-[SKILLS.md](SKILLS.md) 按使用阶段列出全部 88 个 skill 的「什么时候用」，是能力速查表。它留在根目录，因为安装器会把它一起复制到目标 Agent 的 skills 目录。
+[SKILLS.md](SKILLS.md) 按使用阶段列出全部 88 个 skill 的「什么时候用」，是能力速查表。它留在根目录，因为安装器会把它一起复制到目标 Agent 的 skills 目录。[registry.json](registry.json) 是它的机器可读版本，由 `tools/build_registry.py` 生成并在 CI 中校验一致性。
 
 ## 支持的 Agent
 
@@ -130,6 +133,8 @@ secars-tool browser status         # SecBrowser RPC 状态（需先启动）
 | 看装了什么、缺什么 | `.\install.ps1 -CheckOnly` | `./install.sh --check` |
 | 查其他 Agent 的安装状态 | `.\install.ps1 -Agent claude -CheckOnly` | `./install.sh --agent codex --check` |
 | 详细自检报告 | `python tools\doctor.py` | `python3 tools/doctor.py` |
+| 机器可读查功能 | `python tools\unified.py list --json idor` | `python3 tools/unified.py list --json idor` |
+| 校验功能索引一致性 | `python tools\build_registry.py --check` | `python3 tools/build_registry.py --check` |
 | 连 apps 源码一起装 | `.\install.ps1 -Components all` | `./install.sh --components all` |
 | 只装 skill / 只装专家 | `.\install.ps1 -Components skills` | `./install.sh --components expert` |
 | 升级到最新版 | `.\install.ps1 -Force -Repo 'mmyz123/sec-arsenal'` | `./install.sh --force --repo mmyz123/sec-arsenal` |
@@ -173,4 +178,4 @@ python3 tools/pack.py              # 产出 dist/sec-arsenal-<版本>.zip + chec
 
 ## 合规
 
-发布前已做脱敏与许可审查，详见 `docs/MANIFEST.md`、`docs/AUDIT.md`、`docs/THIRD_PARTY_NOTICES.md`、`docs/SECURITY.md` 与 `LICENSE`。若在套件中发现残留的真实目标信息，请按 `docs/SECURITY.md` 的方式报告。
+发布前已做脱敏与许可审查，详见 `docs/MANIFEST.md`、`docs/AUDIT.md`、`docs/THIRD_PARTY_NOTICES.md`、`SECURITY.md` 与 `LICENSE`。若在套件中发现残留的真实目标信息，请按 `SECURITY.md` 的方式报告。

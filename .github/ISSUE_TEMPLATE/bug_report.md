@@ -27,4 +27,4 @@ assignees: ''
 
 粘贴 `secars status` 或 `.\install.ps1 -CheckOnly` 的输出。
 
-> 请勿粘贴真实客户域名、资产、账号或任何敏感数据。涉及漏洞细节的请按 SECURITY.md 的方式私下报告。
+> 请勿粘贴真实客户域名、资产、账号或任何敏感数据。涉及漏洞细节的请按 [SECURITY.md](../../SECURITY.md) 的方式私下报告。

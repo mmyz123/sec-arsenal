@@ -113,14 +113,16 @@ def copy_assets(pkg, root):
         if dst.exists():
             shutil.rmtree(dst)
         shutil.copytree(src, dst)
-    for doc in ("README.md", "SKILLS.md", "LICENSE"):
+    for doc in ("README.md", "SKILLS.md", "LICENSE", "registry.json",
+                "AGENTS.md", "CLAUDE.md", "GEMINI.md",
+                "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "CHANGELOG.md"):
         src = Path(pkg) / doc
         if src.is_file():
             shutil.copy2(src, root / doc)
     docs_dir = root / "docs"
     docs_dir.mkdir(exist_ok=True)
-    for doc in ("README.md", "ARCHITECTURE.md", "AUDIT.md", "MANIFEST.md", "SECURITY.md",
-                "CONTRIBUTING.md", "THIRD_PARTY_NOTICES.md"):
+    for doc in ("README.md", "ARCHITECTURE.md", "AUDIT.md", "MANIFEST.md",
+                "THIRD_PARTY_NOTICES.md"):
         src = Path(pkg) / "docs" / doc
         if src.is_file():
             shutil.copy2(src, docs_dir / doc)
@@ -200,6 +202,10 @@ def link_assets(root, agent, home):
     if catalog.is_file():
         shutil.copy2(catalog, skills_dst / "SKILLS.md")
         links.append({"path": str(skills_dst / "SKILLS.md"), "kind": "copy"})
+    registry = root / "registry.json"
+    if registry.is_file():
+        shutil.copy2(registry, skills_dst / "registry.json")
+        links.append({"path": str(skills_dst / "registry.json"), "kind": "copy"})
 
     src_md = root / "experts" / EXPERT / "agents" / (EXPERT + ".md")
     adapted = adapt_expert(src_md, agent, str(home))
@@ -286,6 +292,24 @@ def cmd_check(args):
 
 def cmd_list(args):
     root = Path(args.root).resolve() if args.root else default_root()
+    if getattr(args, "json", False):
+        registry_path = root / "registry.json"
+        if not registry_path.is_file():
+            fail("registry.json missing under " + str(root))
+        data = json.loads(registry_path.read_text(encoding="utf-8"))
+        if args.query:
+            q = args.query.lower()
+            matched = {
+                k: v for k, v in data.get("skills", {}).items()
+                if q in k.lower() or q in v.get("when", "").lower()
+            }
+            data["skills"] = matched
+            data["groups"] = [
+                {**g, "skills": [s for s in g.get("skills", []) if s in matched]}
+                for g in data.get("groups", [])
+            ]
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        return
     catalog = root / "SKILLS.md"
     if not catalog.is_file():
         fail("SKILLS.md missing under " + str(root))
@@ -346,6 +370,7 @@ def main():
     sub.add_parser("check").set_defaults(func=cmd_check)
     pl = sub.add_parser("list")
     pl.add_argument("query", nargs="?")
+    pl.add_argument("--json", action="store_true", help="output machine-readable registry")
     pl.set_defaults(func=cmd_list)
     ps = sub.add_parser("start")
     ps.add_argument("app")

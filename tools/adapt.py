@@ -237,6 +237,12 @@ def do_install(args):
             write_text(catalog_dst, read_text(catalog_src))
             created.append(catalog_dst)
             ok("feature catalog: " + catalog_dst)
+        registry_src = os.path.join(args.pkg, "registry.json")
+        if os.path.isfile(registry_src):
+            registry_dst = os.path.join(skills_dst, "registry.json")
+            write_text(registry_dst, read_text(registry_src))
+            created.append(registry_dst)
+            ok("machine-readable catalog: " + registry_dst)
         ok("skills installed to " + skills_dst)
 
     if args.components in ("core", "all", "expert"):

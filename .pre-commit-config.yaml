@@ -1,0 +1,29 @@
+# Local-only hooks. No remote repositories are fetched, so this works offline.
+# Install once with: pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: redaction-gate
+        name: release redaction gate (BLOCK must be 0)
+        entry: python tools/verify_release.py .
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: registry-sync
+        name: skill registry matches SKILLS.md and disk
+        entry: python tools/build_registry.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: packaging-check
+        name: packaging version and input sanity
+        entry: python tools/pack.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: py-compile
+        name: compile shared base and tooling
+        entry: python -m compileall -q src/secars tools
+        language: system
+        pass_filenames: false
+        always_run: true

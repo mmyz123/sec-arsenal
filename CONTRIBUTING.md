@@ -15,14 +15,17 @@ SecArsenal 是授权渗透测试工作流套件。所有贡献都必须符合"�
 
 ```bash
 python tools/verify_release.py .   # 合规门禁，必须 BLOCK 0；WARN 跳过测试夹具
+python tools/build_registry.py --check  # 索引与 SKILLS.md / 磁盘零差异
 python tools/pack.py --check       # 版本真相源与输入清单校验，不写 zip
 python tools/pack.py               # 生成 zip 与 SHA256（版本取自 src/secars/__init__.py）
 python -m py_compile src/secars/*.py src/secars/core/*.py tools/*.py
 ```
 
+也可以装好 `pre-commit` 后执行 `pre-commit install`，让上述门禁在每次提交前自动跑。
+
 这些检查由根级 `.github/workflows/ci.yml` 在每次 push / PR 自动执行：合规门禁 + 打包检查 + reconbot / VulnShot / SecDroid 单测（Ubuntu）+ SecBrowser 构建与测试（Windows）。子项目原有的 `ci.yml` 保留，负责各自的 lint / mypy 等更细门禁。
 
-新增 skill 后，用脚本核对 `SKILLS.md` 对 `skills/` 的覆盖（零遗漏、零多余），不要目测。
+新增或改名 skill 后，先在 `SKILLS.md` 对应分组补一行「什么时候用」，再跑 `python tools/build_registry.py` 重新生成 `registry.json`。`--check` 会校验 `SKILLS.md`、索引与磁盘三方零差异（零遗漏、零多余），不要目测。
 
 ## 合规红线
 
@@ -33,4 +36,4 @@ python -m py_compile src/secars/*.py src/secars/core/*.py tools/*.py
 
 ## 目录约定
 
-先看 [ARCHITECTURE.md](ARCHITECTURE.md) 了解分层：专家是大脑、sec-workflow 是中枢、skill 是方法论、四个 app 是手脚、`src/secars` 是共享基座。领域专属代码留在 `apps/`，公共能力才进 `secars/core`，且 core 不 import 任何具体项目。
+先看 [ARCHITECTURE.md](docs/ARCHITECTURE.md) 了解分层：专家是大脑、sec-workflow 是中枢、skill 是方法论、四个 app 是手脚、`src/secars` 是共享基座。领域专属代码留在 `apps/`，公共能力才进 `secars/core`，且 core 不 import 任何具体项目。

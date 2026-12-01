@@ -1,0 +1,599 @@
+{
+  "schema": 1,
+  "groups": [
+    {
+      "id": "orchestration",
+      "title": "编排与执行底座",
+      "skills": [
+        "sec-workflow",
+        "hack",
+        "pentest-workbench",
+        "secbrowser-agent",
+        "xbrowser",
+        "secdroid",
+        "sec-toolbox",
+        "sec-report",
+        "non-web-targets-methodology"
+      ]
+    },
+    {
+      "id": "recon",
+      "title": "资产勘探与指纹",
+      "skills": [
+        "sec-recon",
+        "recon-and-methodology",
+        "recon-for-sec",
+        "sec-fingerprint",
+        "spa-readonly-recon",
+        "insecure-source-code-management",
+        "subdomain-takeover",
+        "api-recon-and-docs",
+        "afrexai-cybersecurity-engine",
+        "self-ent-tech-cybersecurity"
+      ]
+    },
+    {
+      "id": "web-api",
+      "title": "Web / API 漏洞 playbook",
+      "skills": [
+        "api-auth-and-jwt-abuse",
+        "api-authorization-and-bola",
+        "authbypass-authentication-flaws",
+        "business-logic-vulnerabilities",
+        "business-risk-control-bypass",
+        "clickjacking",
+        "client-side-template-injection",
+        "cmdi-command-injection",
+        "cookie-attributes",
+        "cors-cross-origin-misconfiguration",
+        "crlf-injection",
+        "csrf-cross-site-request-forgery",
+        "csv-formula-injection",
+        "dependency-confusion",
+        "deserialization-insecure",
+        "dns-rebinding",
+        "expression-language-injection",
+        "file-access-vuln",
+        "graphql-and-hidden-parameters",
+        "http-parameter-pollution",
+        "http2-attacks",
+        "idor-broken-object-authorization",
+        "jndi-injection",
+        "jwt-oauth-token-attacks",
+        "ldap-injection",
+        "mass-assignment",
+        "nosql-injection",
+        "oauth-oidc-misconfiguration",
+        "open-redirect",
+        "privacy-pii-disclosure",
+        "prototype-pollution",
+        "race-condition",
+        "request-smuggling",
+        "saml-sso-assertion-attacks",
+        "security-headers",
+        "sqli-sql-injection",
+        "ssrf-server-side-request-forgery",
+        "ssti-server-side-template-injection",
+        "tls-configuration",
+        "type-juggling",
+        "upload-insecure-files",
+        "web-cache-deception",
+        "web-cache-poisoning",
+        "websocket-security",
+        "xpath-injection",
+        "xslt-injection",
+        "xss-cross-site-scripting",
+        "xxe-xml-external-entity"
+      ]
+    },
+    {
+      "id": "mobile-nonweb",
+      "title": "安卓与非 Web 专项",
+      "skills": [
+        "android-cleartext-transmission",
+        "android-component-exposure",
+        "android-crypto-misuse",
+        "android-insecure-storage",
+        "android-intent-deeplink",
+        "android-permission-privacy",
+        "android-webview-jsbridge",
+        "frida-android-ui-driver",
+        "xml-bomb",
+        "vuln-analysis-hub"
+      ]
+    },
+    {
+      "id": "ai-supply-chain",
+      "title": "AI、供应链与新兴目标",
+      "skills": [
+        "ai-llm-security",
+        "security-sentinel-skill",
+        "owasp-zap-security-scanner-agent",
+        "snyk-vulnerability-scanner-agent",
+        "nexus-security-auditor",
+        "phantom-attack"
+      ]
+    },
+    {
+      "id": "reporting",
+      "title": "报告、命令与维护",
+      "skills": [
+        "cnnvd-cve-report-generator",
+        "vulbox-report",
+        "pentest-commands",
+        "awesome-pentest",
+        "sec-skills-audit"
+      ]
+    },
+    {
+      "id": "apps",
+      "title": "随附应用（默认不安装）",
+      "apps": [
+        "SecBrowser",
+        "reconbot",
+        "VulnShot",
+        "SecDroid"
+      ]
+    }
+  ],
+  "skills": {
+    "afrexai-cybersecurity-engine": {
+      "path": "skills/afrexai-cybersecurity-engine/SKILL.md",
+      "when": "完整安全评估、威胁建模与加固体系",
+      "group": "recon"
+    },
+    "ai-llm-security": {
+      "path": "skills/ai-llm-security/SKILL.md",
+      "when": "AI 问答、智能客服、RAG、Agent 工具调用：提示注入、越狱、语料投毒、工具越权",
+      "group": "ai-supply-chain"
+    },
+    "android-cleartext-transmission": {
+      "path": "skills/android-cleartext-transmission/SKILL.md",
+      "when": "APK 明文 HTTP 传输、缺少证书校验",
+      "group": "mobile-nonweb"
+    },
+    "android-component-exposure": {
+      "path": "skills/android-component-exposure/SKILL.md",
+      "when": "导出组件暴露（Activity / Service / Receiver / Provider）",
+      "group": "mobile-nonweb"
+    },
+    "android-crypto-misuse": {
+      "path": "skills/android-crypto-misuse/SKILL.md",
+      "when": "弱加密（DES/3DES/RC4）、硬编码密钥",
+      "group": "mobile-nonweb"
+    },
+    "android-insecure-storage": {
+      "path": "skills/android-insecure-storage/SKILL.md",
+      "when": "明文存储、SharedPreferences、SD 卡泄露",
+      "group": "mobile-nonweb"
+    },
+    "android-intent-deeplink": {
+      "path": "skills/android-intent-deeplink/SKILL.md",
+      "when": "Intent / deeplink 攻击面",
+      "group": "mobile-nonweb"
+    },
+    "android-permission-privacy": {
+      "path": "skills/android-permission-privacy/SKILL.md",
+      "when": "过度权限与隐私数据访问",
+      "group": "mobile-nonweb"
+    },
+    "android-webview-jsbridge": {
+      "path": "skills/android-webview-jsbridge/SKILL.md",
+      "when": "WebView / JSBridge 滥用",
+      "group": "mobile-nonweb"
+    },
+    "api-auth-and-jwt-abuse": {
+      "path": "skills/api-auth-and-jwt-abuse/SKILL.md",
+      "when": "Bearer、API Key、JWT 声明信任与伪造",
+      "group": "web-api"
+    },
+    "api-authorization-and-bola": {
+      "path": "skills/api-authorization-and-bola/SKILL.md",
+      "when": "API 对象级越权（BOLA / 嵌套资源 / 隐藏参数）",
+      "group": "web-api"
+    },
+    "api-recon-and-docs": {
+      "path": "skills/api-recon-and-docs/SKILL.md",
+      "when": "API 端点、Schema、OpenAPI 文档发现",
+      "group": "recon"
+    },
+    "authbypass-authentication-flaws": {
+      "path": "skills/authbypass-authentication-flaws/SKILL.md",
+      "when": "登录、密码重置、账号找回流程绕过",
+      "group": "web-api"
+    },
+    "awesome-pentest": {
+      "path": "skills/awesome-pentest/SKILL.md",
+      "when": "渗透测试资源与漏洞库导航",
+      "group": "reporting"
+    },
+    "business-logic-vulnerabilities": {
+      "path": "skills/business-logic-vulnerabilities/SKILL.md",
+      "when": "业务逻辑：竞态、价格篡改、流程跳跃",
+      "group": "web-api"
+    },
+    "business-risk-control-bypass": {
+      "path": "skills/business-risk-control-bypass/SKILL.md",
+      "when": "验证码、风控、防重放、频次与配额限制绕过",
+      "group": "web-api"
+    },
+    "clickjacking": {
+      "path": "skills/clickjacking/SKILL.md",
+      "when": "页面可被 iframe 嵌套，X-Frame-Options / CSP 缺失",
+      "group": "web-api"
+    },
+    "client-side-template-injection": {
+      "path": "skills/client-side-template-injection/SKILL.md",
+      "when": "前端模板引擎注入（AngularJS / Vue 等）",
+      "group": "web-api"
+    },
+    "cmdi-command-injection": {
+      "path": "skills/cmdi-command-injection/SKILL.md",
+      "when": "输入进入 shell、转换器、导入导出等命令执行点",
+      "group": "web-api"
+    },
+    "cnnvd-cve-report-generator": {
+      "path": "skills/cnnvd-cve-report-generator/SKILL.md",
+      "when": "生成 CNNVD 报告表与 CVE 描述",
+      "group": "reporting"
+    },
+    "cookie-attributes": {
+      "path": "skills/cookie-attributes/SKILL.md",
+      "when": "Set-Cookie 缺少 Secure / HttpOnly / SameSite",
+      "group": "web-api"
+    },
+    "cors-cross-origin-misconfiguration": {
+      "path": "skills/cors-cross-origin-misconfiguration/SKILL.md",
+      "when": "CORS 信任配置错误、带凭证跨域读取",
+      "group": "web-api"
+    },
+    "crlf-injection": {
+      "path": "skills/crlf-injection/SKILL.md",
+      "when": "输入进入响应头、Location、Set-Cookie",
+      "group": "web-api"
+    },
+    "csrf-cross-site-request-forgery": {
+      "path": "skills/csrf-cross-site-request-forgery/SKILL.md",
+      "when": "状态变更流程缺少 CSRF 防御",
+      "group": "web-api"
+    },
+    "csv-formula-injection": {
+      "path": "skills/csv-formula-injection/SKILL.md",
+      "when": "CSV / 表格导出公式注入（DDE、IMPORT*）",
+      "group": "web-api"
+    },
+    "dependency-confusion": {
+      "path": "skills/dependency-confusion/SKILL.md",
+      "when": "依赖混淆：内部包名被公网恶意包抢占",
+      "group": "web-api"
+    },
+    "deserialization-insecure": {
+      "path": "skills/deserialization-insecure/SKILL.md",
+      "when": "Java / PHP / Python 不安全反序列化",
+      "group": "web-api"
+    },
+    "dns-rebinding": {
+      "path": "skills/dns-rebinding/SKILL.md",
+      "when": "DNS 重绑定绕过 SSRF 限制访问内网",
+      "group": "web-api"
+    },
+    "expression-language-injection": {
+      "path": "skills/expression-language-injection/SKILL.md",
+      "when": "Java EL / SpEL / OGNL / MVEL 表达式注入",
+      "group": "web-api"
+    },
+    "file-access-vuln": {
+      "path": "skills/file-access-vuln/SKILL.md",
+      "when": "文件下载、路径遍历、上传流程的 P1 入口路由",
+      "group": "web-api"
+    },
+    "frida-android-ui-driver": {
+      "path": "skills/frida-android-ui-driver/SKILL.md",
+      "when": "用 Frida 驱动 App UI 触发登录、点击、填表",
+      "group": "mobile-nonweb"
+    },
+    "graphql-and-hidden-parameters": {
+      "path": "skills/graphql-and-hidden-parameters/SKILL.md",
+      "when": "GraphQL introspection、批量查询、隐藏字段",
+      "group": "web-api"
+    },
+    "hack": {
+      "path": "skills/hack/SKILL.md",
+      "when": "Web / API 任务的二级分流路由",
+      "group": "orchestration"
+    },
+    "http-parameter-pollution": {
+      "path": "skills/http-parameter-pollution/SKILL.md",
+      "when": "同名参数多值解析差异",
+      "group": "web-api"
+    },
+    "http2-attacks": {
+      "path": "skills/http2-attacks/SKILL.md",
+      "when": "HTTP/2 Rapid Reset、CONTINUATION flood、H2→H1 降级",
+      "group": "web-api"
+    },
+    "idor-broken-object-authorization": {
+      "path": "skills/idor-broken-object-authorization/SKILL.md",
+      "when": "IDOR / 对象级越权（含 A/B 对比）",
+      "group": "web-api"
+    },
+    "insecure-source-code-management": {
+      "path": "skills/insecure-source-code-management/SKILL.md",
+      "when": "发现 `.git` / `.svn` / `.env` / 备份文件等源码与配置泄露",
+      "group": "recon"
+    },
+    "jndi-injection": {
+      "path": "skills/jndi-injection/SKILL.md",
+      "when": "JNDI 查找注入（Log4Shell 类）",
+      "group": "web-api"
+    },
+    "jwt-oauth-token-attacks": {
+      "path": "skills/jwt-oauth-token-attacks/SKILL.md",
+      "when": "JWT / OAuth 令牌信任、算法、密钥处理",
+      "group": "web-api"
+    },
+    "ldap-injection": {
+      "path": "skills/ldap-injection/SKILL.md",
+      "when": "LDAP 过滤器注入（目录认证登录、AD 查询）",
+      "group": "web-api"
+    },
+    "mass-assignment": {
+      "path": "skills/mass-assignment/SKILL.md",
+      "when": "批量赋值 / 属性覆盖",
+      "group": "web-api"
+    },
+    "nexus-security-auditor": {
+      "path": "skills/nexus-security-auditor/SKILL.md",
+      "when": "红蓝队审计、CVE 扫描、OWASP 分析",
+      "group": "ai-supply-chain"
+    },
+    "non-web-targets-methodology": {
+      "path": "skills/non-web-targets-methodology/SKILL.md",
+      "when": "云配置、容器/K8s、IoT、协议等非 Web 非安卓目标",
+      "group": "orchestration"
+    },
+    "nosql-injection": {
+      "path": "skills/nosql-injection/SKILL.md",
+      "when": "MongoDB 操作符等 NoSQL 查询注入",
+      "group": "web-api"
+    },
+    "oauth-oidc-misconfiguration": {
+      "path": "skills/oauth-oidc-misconfiguration/SKILL.md",
+      "when": "OAuth / OIDC 重定向 URI、state、nonce 配置错误",
+      "group": "web-api"
+    },
+    "open-redirect": {
+      "path": "skills/open-redirect/SKILL.md",
+      "when": "URL 参数、表单 action 控制跳转目标",
+      "group": "web-api"
+    },
+    "owasp-zap-security-scanner-agent": {
+      "path": "skills/owasp-zap-security-scanner-agent/SKILL.md",
+      "when": "OWASP ZAP 主动/被动扫描，导出 SARIF 结构化结果",
+      "group": "ai-supply-chain"
+    },
+    "pentest-commands": {
+      "path": "skills/pentest-commands/SKILL.md",
+      "when": "nmap / Metasploit / hydra / john / nikto / gobuster 命令速查",
+      "group": "reporting"
+    },
+    "pentest-workbench": {
+      "path": "skills/pentest-workbench/SKILL.md",
+      "when": "赏金、漏洞评估、渗透项目的通用工作流编排",
+      "group": "orchestration"
+    },
+    "phantom-attack": {
+      "path": "skills/phantom-attack/SKILL.md",
+      "when": "Linux 内核 syscall 监控绕过分析（Falco / Tracee）",
+      "group": "ai-supply-chain"
+    },
+    "privacy-pii-disclosure": {
+      "path": "skills/privacy-pii-disclosure/SKILL.md",
+      "when": "PII 泄露：字段越权、批量导出、日志/URL、前端硬编码",
+      "group": "web-api"
+    },
+    "prototype-pollution": {
+      "path": "skills/prototype-pollution/SKILL.md",
+      "when": "JavaScript 原型链污染",
+      "group": "web-api"
+    },
+    "race-condition": {
+      "path": "skills/race-condition/SKILL.md",
+      "when": "竞态 / TOCTOU：一次性操作、并发滥用",
+      "group": "web-api"
+    },
+    "recon-and-methodology": {
+      "path": "skills/recon-and-methodology/SKILL.md",
+      "when": "资产映射、端点发现、指纹识别的通用方法论",
+      "group": "recon"
+    },
+    "recon-for-sec": {
+      "path": "skills/recon-for-sec/SKILL.md",
+      "when": "枚举方法论参考指针；不作为独立入口",
+      "group": "recon"
+    },
+    "request-smuggling": {
+      "path": "skills/request-smuggling/SKILL.md",
+      "when": "HTTP 请求走私与去同步",
+      "group": "web-api"
+    },
+    "saml-sso-assertion-attacks": {
+      "path": "skills/saml-sso-assertion-attacks/SKILL.md",
+      "when": "SAML 签名校验、断言包装、受众限制",
+      "group": "web-api"
+    },
+    "sec-fingerprint": {
+      "path": "skills/sec-fingerprint/SKILL.md",
+      "when": "技术栈指纹 + 版本→CVE 多源检索（NVD 2.0 / OSV，离线优先）",
+      "group": "recon"
+    },
+    "sec-recon": {
+      "path": "skills/sec-recon/SKILL.md",
+      "when": "授权资产一次性全量枚举（子域/IP/端口/服务/技术栈/JS 线索），生成唯一资产待办清单",
+      "group": "recon"
+    },
+    "sec-report": {
+      "path": "skills/sec-report/SKILL.md",
+      "when": "生成漏洞报告与评级（CVSS v3.1 / GB/T 30279 / OWASP Top 10 / SRC 案例）",
+      "group": "orchestration"
+    },
+    "sec-skills-audit": {
+      "path": "skills/sec-skills-audit/SKILL.md",
+      "when": "skill 体系巡检、路由疏通、去重优化（维护套件自身时用）",
+      "group": "reporting"
+    },
+    "sec-toolbox": {
+      "path": "skills/sec-toolbox/SKILL.md",
+      "when": "需要 CLI 工具时：按意图匹配本机工具，检测模式优先、限速、防封禁",
+      "group": "orchestration"
+    },
+    "sec-workflow": {
+      "path": "skills/sec-workflow/SKILL.md",
+      "when": "开始一次完整授权测试。统一总入口，先写假设再动手，调度其他所有 skill",
+      "group": "orchestration"
+    },
+    "secbrowser-agent": {
+      "path": "skills/secbrowser-agent/SKILL.md",
+      "when": "任何网页操作：导航、抓包、改包重放、Cookie/会话、Intruder、HAR。**安全测试唯一网页底座**",
+      "group": "orchestration"
+    },
+    "secdroid": {
+      "path": "skills/secdroid/SKILL.md",
+      "when": "安卓 App 动态测试：模拟器、UI 树、Intent、文件采集、Frida、MITM",
+      "group": "orchestration"
+    },
+    "security-headers": {
+      "path": "skills/security-headers/SKILL.md",
+      "when": "HSTS / CSP / X-Frame-Options 等响应头审计",
+      "group": "web-api"
+    },
+    "security-sentinel-skill": {
+      "path": "skills/security-sentinel-skill/SKILL.md",
+      "when": "检测提示注入、越狱、角色劫持、系统提示提取",
+      "group": "ai-supply-chain"
+    },
+    "self-ent-tech-cybersecurity": {
+      "path": "skills/self-ent-tech-cybersecurity/SKILL.md",
+      "when": "攻防实战技术体系参考",
+      "group": "recon"
+    },
+    "snyk-vulnerability-scanner-agent": {
+      "path": "skills/snyk-vulnerability-scanner-agent/SKILL.md",
+      "when": "Snyk 扫描依赖 CVE 与许可合规，生成修复路径",
+      "group": "ai-supply-chain"
+    },
+    "spa-readonly-recon": {
+      "path": "skills/spa-readonly-recon/SKILL.md",
+      "when": "SPA/JS 重渲染目标：读 JS 包提取后端 API，再做未授权访问探针（只读、无害）",
+      "group": "recon"
+    },
+    "sqli-sql-injection": {
+      "path": "skills/sqli-sql-injection/SKILL.md",
+      "when": "SQL 注入：认证、排序、过滤、报表",
+      "group": "web-api"
+    },
+    "ssrf-server-side-request-forgery": {
+      "path": "skills/ssrf-server-side-request-forgery/SKILL.md",
+      "when": "服务端请求伪造：URL 抓取、主机名解析、远程导入",
+      "group": "web-api"
+    },
+    "ssti-server-side-template-injection": {
+      "path": "skills/ssti-server-side-template-injection/SKILL.md",
+      "when": "服务端模板注入与预览功能",
+      "group": "web-api"
+    },
+    "subdomain-takeover": {
+      "path": "skills/subdomain-takeover/SKILL.md",
+      "when": "CNAME 指向第三方服务的子域接管",
+      "group": "recon"
+    },
+    "tls-configuration": {
+      "path": "skills/tls-configuration/SKILL.md",
+      "when": "TLS 弱协议、弱套件、证书配置",
+      "group": "web-api"
+    },
+    "type-juggling": {
+      "path": "skills/type-juggling/SKILL.md",
+      "when": "PHP 弱比较（`==`）与类型转换绕过",
+      "group": "web-api"
+    },
+    "upload-insecure-files": {
+      "path": "skills/upload-insecure-files/SKILL.md",
+      "when": "上传校验、存储路径、预览处理流水线",
+      "group": "web-api"
+    },
+    "vulbox-report": {
+      "path": "skills/vulbox-report/SKILL.md",
+      "when": "漏洞盒子提交页自动填写报告",
+      "group": "reporting"
+    },
+    "vuln-analysis-hub": {
+      "path": "skills/vuln-analysis-hub/SKILL.md",
+      "when": "CVE 查询、IDA 逆向、静态分析、PoC 构建",
+      "group": "mobile-nonweb"
+    },
+    "web-cache-deception": {
+      "path": "skills/web-cache-deception/SKILL.md",
+      "when": "Web 缓存欺骗：缓存区返回敏感响应",
+      "group": "web-api"
+    },
+    "web-cache-poisoning": {
+      "path": "skills/web-cache-poisoning/SKILL.md",
+      "when": "缓存投毒：未键控输入被反射进缓存",
+      "group": "web-api"
+    },
+    "websocket-security": {
+      "path": "skills/websocket-security/SKILL.md",
+      "when": "WebSocket 握手、CSWSH、帧操作",
+      "group": "web-api"
+    },
+    "xbrowser": {
+      "path": "skills/xbrowser/SKILL.md",
+      "when": "非安全场景的通用浏览器自动化；安全测试禁用",
+      "group": "orchestration"
+    },
+    "xml-bomb": {
+      "path": "skills/xml-bomb/SKILL.md",
+      "when": "XML 实体膨胀 DoS（Billion Laughs / 二次膨胀）",
+      "group": "mobile-nonweb"
+    },
+    "xpath-injection": {
+      "path": "skills/xpath-injection/SKILL.md",
+      "when": "XPath 查询注入（XML 登录、XML 数据库）",
+      "group": "web-api"
+    },
+    "xslt-injection": {
+      "path": "skills/xslt-injection/SKILL.md",
+      "when": "XSLT 注入：XXE、document() SSRF、EXSLT 写原语",
+      "group": "web-api"
+    },
+    "xss-cross-site-scripting": {
+      "path": "skills/xss-cross-site-scripting/SKILL.md",
+      "when": "XSS：HTML、属性、JS、DOM sink、上传",
+      "group": "web-api"
+    },
+    "xxe-xml-external-entity": {
+      "path": "skills/xxe-xml-external-entity/SKILL.md",
+      "when": "XXE：XML / SVG / OOXML / SOAP 外部实体",
+      "group": "web-api"
+    }
+  },
+  "apps": {
+    "SecBrowser": {
+      "path": "apps/SecBrowser",
+      "purpose": "网页流 RPC 底座（C#/.NET，需自行构建，不含 CEF 二进制）"
+    },
+    "SecDroid": {
+      "path": "apps/SecDroid",
+      "purpose": "安卓动态测试底座（Python）"
+    },
+    "VulnShot": {
+      "path": "apps/VulnShot",
+      "purpose": "证据截图与标注工具（Python + PowerShell）"
+    },
+    "reconbot": {
+      "path": "apps/reconbot",
+      "purpose": "一次性资产枚举器（Python）"
+    }
+  }
+}
