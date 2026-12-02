@@ -4,14 +4,13 @@ Copyright (c) 2026 SecArsenal contributors
 
 适用范围
 --------
-本许可证仅适用于本仓库中由本仓库原创的编排配置、安装器、适配与校验脚本、文档及示例。
+本许可证适用于本仓库中由本仓库原创的编排配置、安装器、适配与校验脚本、统一 Python 包（src/secars/）、文档、示例，以及 skills/ 与 experts/ 下由本仓库自写的 skill / playbook。
 
 下列内容不适用本许可证，保留其各自权利人的原始权利：
-- skills/ 与 experts/ 下的第三方 skill / playbook（多数未显式声明许可，按原作者权利保留）
-- apps/reconbot（MIT，见 apps/reconbot/LICENSE）
-- apps/ 下其他上游项目源码（SecBrowser / SecDroid / VulnShot 等，详见 MANIFEST.md）
+- skills/ 与 experts/ 下的外部 skill / playbook（逐项见 docs/THIRD_PARTY_NOTICES.md）
+- apps/ 下各项目源码，各有独立许可：reconbot 见 apps/reconbot/LICENSE；SecBrowser / SecDroid / VulnShot 见各自目录的 LICENSE
 
-本仓库仅对上述第三方内容进行聚合、脱敏与分发，不因聚合行为而重新授权。
+本仓库仅对外部内容进行聚合、脱敏与分发，不因聚合行为而重新授权。
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

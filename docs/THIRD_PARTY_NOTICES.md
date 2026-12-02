@@ -2,19 +2,27 @@
 
 本仓库是聚合与脱敏分发，不构成对第三方组件的重新授权。各组件权利归原作者或权利人所有。
 
-## 本仓库原创部分
+## 本仓库原创部分（MIT）
 
-安装器（`install.ps1` / `install.sh` / `安装.bat`）、适配与校验脚本（`tools/`）、统一 Python 包（`src/secars/`）、编排配置、文档与聚合结构，适用根目录 [LICENSE](../LICENSE) 所声明的 MIT 许可，适用范围以该文件为准。
+以下由本仓库作者原创或随仓库一并提供，适用根目录 [LICENSE](../LICENSE) 的 MIT 许可：
 
-## 聚合的第三方组件
+- 安装器（`install.ps1` / `install.sh` / `安装.bat`）、适配与校验脚本（`tools/`）、统一 Python 包（`src/secars/`）、编排配置、文档与示例
+- `apps/SecBrowser`、`apps/SecDroid`、`apps/VulnShot` 的源码（各目录内附 LICENSE）
+- `skills/`、`experts/` 下由本仓库原创的 skill / playbook
 
-| 组件 | 权利状态 | 说明 |
-|---|---|---|
-| reconbot | MIT | 见 `apps/reconbot/LICENSE` |
-| VulnShot | 源码随附 | 构建产物与第三方依赖不在本仓库 |
-| SecDroid | 源码随附 | 从历史版本补齐，已脱敏本机路径 |
-| SecBrowser | 源码随附 | C# / WinUI3，仅通过 JSON-RPC 桥接调用 |
-| 88 个 skill / playbook | 多数未显式声明许可 | 按原作者权利保留；本仓库仅做聚合与脱敏，不因聚合重新授权 |
+## 第三方组件
+
+| 组件 | 来源 / 署名 | 许可状态 | 说明 |
+|---|---|---|---|
+| reconbot | `apps/reconbot/LICENSE` 署名 SecDroid，与 `pyproject.toml` 的 authors 及原版一致 | MIT | 保留原署名，见 `apps/reconbot/LICENSE` |
+| owasp-zap-security-scanner-agent、snyk-vulnerability-scanner-agent | `github.com/1991513ccie-png/skills` | MIT | 上游已核实为 MIT |
+| awesome-pentest | 基于 `enaqx/awesome-pentest`（`tips.md` 署名） | 声明 MIT-0 | 上游现存但无 LICENSE 文件，按原声明保留 |
+| security-sentinel-skill | Georges Andronescu（随附 `LICENSE.md`） | MIT | 原许可文本随附 |
+| nexus-security-auditor | frontmatter homepage 指向 `github.com/Shuwanito/SkillsMP` | **上游未标注许可** | 默认保留所有权利；本仓库仅做脱敏聚合，不主张再授权 |
+| phantom-attack | `author: QClaw Security Research Team`；原始 POC 作者 Fhooker | **无明确许可声明** | 同上 |
+| 其余 skill / playbook | 多数为本仓库原创，少数来源不明 | 原创部分见上节；其余按原作者权利保留 | 逐项核对见 [MANIFEST.md](MANIFEST.md) |
+
+对上游未标注许可的组件（`nexus-security-auditor`、`phantom-attack`），本仓库仅做脱敏与聚合分发，不因聚合行为取得或主张任何授权；权利人可随时按下述通道要求移除。
 
 ## 外部依赖
 

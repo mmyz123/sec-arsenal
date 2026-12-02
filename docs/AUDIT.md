@@ -24,7 +24,7 @@
 - 凭据：未发现真实 API key / token / 密码 / Bearer 值（命中项均为占位符或文档示例）。
 - 台账证据：打包范围内未发现 findings.md / ledger.json / evidence_* 等真实测试台账（原资料中不存在于 skill 目录）。
 - 危险代码：未发现免杀、后门、真实爆破字典或绕过授权的指令；红线与检测模式纪律完整。
-- 许可：reconbot 为 MIT；其余 skill 多数未显式声明许可，按原作者权利保留。
+- 许可：四个 app 各有 MIT LICENSE；自写 skill 适用仓库根 MIT；外部 skill 逐项状态见 THIRD_PARTY_NOTICES.md，未声明许可者按原作者权利保留。
 
 ## 发布门禁
 
