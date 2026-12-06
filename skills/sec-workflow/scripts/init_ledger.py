@@ -122,6 +122,17 @@ not_tested:示例类|race-condition|reason:需并发触发条件
 | 越权读配置 | 待补 | 待补（actuator/env/swagger/debug/env 端点是否未授权可达） | 待补 |
 | 批量枚举/导出 | 待补 | 待补（列表/导出接口能否遍历他对象） | 待补 |
 
+### 最强模式全量覆盖（不计成本 · 四视角/全量端点/模式扩散/多轮证伪）
+| 维度 | 覆盖对象 | 状态 | 证据/落点 |
+| --- | --- | --- | --- |
+| 多视角独立假设 | 业务语义/参数特征/序列状态/证伪审计 四视角各自产出且互不可见 | not_tested | 声明最强模式后必填：四视角各列出假设编号 |
+| 全量端点台账 | 逐端点建格（含写端点 L0–L2），不以模块结论外推 | not_tested | 待补 req#/严格指纹 |
+| 模式扩散 | 已确认模式横向铺到同类端点/同类资产 | not_tested | 待补：扩散到哪些端点/资产 |
+| 多轮对抗证伪 | 至少一轮「只找反例」复审并留推翻记录 | not_tested | 待补：反例或推翻记录 |
+
+> 四维是**收益排序**（换维度 > 同维堆量）。`done` 须带可复核落点（`req#N`/严格指纹/假设编号/finding 号），
+> `partial`/`not_tested` 须写阻在哪；标 `[x]` 时不得留 `not_tested`（未做与已测透互斥，机检 S39）。
+
 - 能力升级轮回访：endpoint_diff 无新增（E12 占位，实测后替换为真实结论）
 """
 
@@ -168,6 +179,17 @@ not_tested:示例类|android-webview-jsbridge|reason:目标无 WebView addJavasc
 | 存储系统性 | 待补 | 待补（SharedPreferences/SQLite/外部存储/日志是否明文含敏感） | 待补 |
 | 网络明文/pinning 系统性 | 待补 | 待补（cleartext 全网放行 / 证书 pinning 缺失） | 待补 |
 
+### 最强模式全量覆盖（不计成本 · 四视角/全量端点/模式扩散/多轮证伪）
+| 维度 | 覆盖对象 | 状态 | 证据/落点 |
+| --- | --- | --- | --- |
+| 多视角独立假设 | 业务语义/参数特征/序列状态/证伪审计 四视角各自产出且互不可见 | not_tested | 声明最强模式后必填：四视角各列出假设编号 |
+| 全量端点台账 | 逐端点建格（含写端点 L0–L2），不以模块结论外推 | not_tested | 待补 req#/严格指纹 |
+| 模式扩散 | 已确认模式横向铺到同类端点/同类资产 | not_tested | 待补：扩散到哪些端点/资产 |
+| 多轮对抗证伪 | 至少一轮「只找反例」复审并留推翻记录 | not_tested | 待补：反例或推翻记录 |
+
+> 四维是**收益排序**（换维度 > 同维堆量）。`done` 须带可复核落点（`req#N`/严格指纹/假设编号/finding 号），
+> `partial`/`not_tested` 须写阻在哪；标 `[x]` 时不得留 `not_tested`（未做与已测透互斥，机检 S39）。
+
 - 能力升级轮回访：endpoint_diff 无新增（E12 占位，实测后替换为真实结论）
 """
 
@@ -199,7 +221,7 @@ TPL_FINDINGS = """# Finding 快照（跨轮不丢 · 每轮收尾追加）
 """
 
 
-def gen(d, hosts, mobile=False):
+def gen(d, hosts, mobile=False, strongest=False):
     d = Path(d)
     d.mkdir(parents=True, exist_ok=True)
 
@@ -239,7 +261,19 @@ def gen(d, hosts, mobile=False):
             print(f"[=] coverage.md 已含 {h}，跳过")
             continue
         tpl = TPL_COVERAGE_ASSET_MOBILE if mobile else TPL_COVERAGE_ASSET
-        append.append(tpl.format(host=h))
+        seg = tpl.format(host=h)
+        if strongest:
+            # 段头标记与最强模式段必须同时出现：S39 只在 `mode=strongest` 时判，
+            # 而模式字段是从段头 `[最强模式]` 读回来的（导入侧同源）。
+            seg = seg.replace(" [判定依据待填]\n", " [判定依据待填] [最强模式]\n", 1)
+        else:
+            # 未开最强模式：删掉模板里的该段，避免常规台账多一张空表被误判
+            head = "\n### 最强模式全量覆盖"
+            i = seg.find(head)
+            if i >= 0:
+                j = seg.find("\n- 能力升级轮回访", i)
+                seg = seg[:i] + ("\n" + seg[j:] if j >= 0 else "")
+        append.append(seg)
     if append:
         with cov.open("a", encoding="utf-8") as f:
             if existing and not existing.endswith("\n"):
@@ -255,8 +289,10 @@ def gen(d, hosts, mobile=False):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--mobile"]
+    flags = ("--mobile", "--strongest")
+    args = [a for a in sys.argv[1:] if a not in flags]
     mobile = "--mobile" in sys.argv[1:]
+    strongest = "--strongest" in sys.argv[1:]
     if len(args) < 2:
         print(__doc__)
         sys.exit(2)
@@ -265,7 +301,7 @@ def main():
     if not hosts:
         print("[!] 至少提供一个 host 参数（安卓流传包名）")
         sys.exit(2)
-    gen(d, hosts, mobile=mobile)
+    gen(d, hosts, mobile=mobile, strongest=strongest)
 
 
 if __name__ == "__main__":

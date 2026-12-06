@@ -1737,6 +1737,86 @@ for label, ok in s38_checks:
     if not ok:
         fails.append(label)
 
+# ---- S39 最强模式四维落盘（不计成本模式的可判性）----
+# 断言形态：合规四维放行 / 缺维报 / 自造维度报 / done 无落点报 /
+# 非 done 无归因报 / [x] 与 not_tested 互斥报 / 重复维度报。
+# 判据的意义：常规门禁只守「账写对了吗」，没有一条守「投入够不够深」——
+# 「不计成本」若不可判，它就只是一句口头承诺。
+print("=" * 78)
+s39_checks = []
+
+
+def _s39_case(label, lg, want_pos, want_neg=()):
+    got = {(x["code"], x["level"]) for x in L.validate(lg)}
+    ok = set(want_pos) <= got and not (set(want_neg) & got)
+    s39_checks.append((label, ok))
+    if not ok:
+        s39_checks.append((f"   >> 期望 {sorted(want_pos)} 禁 {sorted(want_neg)}，"
+                           f"实际 S39={sorted(c for c in got if c[0] == 'S39')}", False))
+
+
+def _strong_lg(status="[x]", dims=None):
+    """声明最强模式的台账；`dims` 缺省给四维全 done + 可复核落点（合规基线）。"""
+    lg = copy.deepcopy(BASE)
+    a = lg["assets"][0]
+    a["status"] = status
+    a["mode"] = "strongest"
+    a["strongest"] = dims if dims is not None else [
+        {"dim": d, "scope": "全资产", "state": "done",
+         "evidence": "req#40 reqhash:abcdef123456"} for d in L.STRONG_DIM_KEYS]
+    return lg
+
+
+_s39_case("S39-1 四维全 done 且带严格指纹 → 零报（合法必放行）",
+          _strong_lg(), set(), {("S39", "FAIL"), ("S39", "WARN")})
+
+_s39_case("S39-2 缺一维（模式扩散未落盘）→ FAIL（四维是兑现清单，缺维即名不副实）",
+          _strong_lg(dims=[{"dim": d, "scope": "-", "state": "done",
+                            "evidence": "req#40 reqhash:abcdef123456"}
+                           for d in L.STRONG_DIM_KEYS[:3]]),
+          {("S39", "FAIL")})
+
+_s39_case("S39-3 自造维度（不在四维枚举）→ WARN 且不当作已覆盖",
+          _strong_lg(dims=[{"dim": "多测五十遍", "scope": "-", "state": "done",
+                            "evidence": "req#40 reqhash:abcdef123456"}]),
+          {("S39", "WARN"), ("S39", "FAIL")})
+
+_s39_case("S39-4 done 但无可复核落点（只写「做了」）→ FAIL（做了与没做不可分辨）",
+          _strong_lg(dims=[{"dim": d, "scope": "全资产", "state": "done",
+                            "evidence": "已做"} for d in L.STRONG_DIM_KEYS]),
+          {("S39", "FAIL")})
+
+_s39_case("S39-5 not_tested 未写阻在哪 → WARN（不适用要说明，否则与漏做同形）",
+          _strong_lg(status="[~]", dims=[
+              {"dim": d, "scope": "-", "state": "not_tested" if i == 0 else "done",
+               "evidence": "" if i == 0 else "req#40 reqhash:abcdef123456"}
+              for i, d in enumerate(L.STRONG_DIM_KEYS)]),
+          {("S39", "WARN")})
+
+_s39_case("S39-6 标 [x] 却有维度 not_tested → FAIL（未做与已测透互斥）",
+          _strong_lg(dims=[
+              {"dim": d, "scope": "-", "state": "not_tested" if i == 0 else "done",
+               "evidence": "不适用：本资产无同类端点" if i == 0
+               else "req#40 reqhash:abcdef123456"}
+              for i, d in enumerate(L.STRONG_DIM_KEYS)]),
+          {("S39", "FAIL")})
+
+_s39_case("S39-7 同一维度重复两行 → WARN（哪行是结论不可判）",
+          _strong_lg(dims=[{"dim": d, "scope": "-", "state": "done",
+                            "evidence": "req#40 reqhash:abcdef123456"}
+                           for d in L.STRONG_DIM_KEYS] + [
+              {"dim": L.STRONG_DIM_KEYS[0], "scope": "-", "state": "done",
+               "evidence": "req#40 reqhash:abcdef123456"}]),
+          {("S39", "WARN")})
+
+_s39_case("S39-8 未声明最强模式的资产不判（常规模式零成本）",
+          copy.deepcopy(BASE), set(), {("S39", "FAIL"), ("S39", "WARN")})
+
+for label, ok in s39_checks:
+    print(("%s  | %s" % ("PASS" if ok else "MISS", label)))
+    if not ok:
+        fails.append(label)
+
 # ---- S21 种子包「该有而没写」门禁 + 簇级假设（第 ③/⑤/⑧ 条：假设生产从空白页→审阅）----
 print("=" * 78)
 
@@ -2091,7 +2171,7 @@ finally:
 
 print("=" * 78)
 total = (len(CASES) + len(checks) + len(s15_checks) + len(enum_checks)
-         + len(s37_checks) + len(s20_checks))
+         + len(s37_checks) + len(s20_checks) + len(s39_checks))
 print("结果：%d/%d 命中" % (total - len(fails), total))
 if fails:
     print("失败用例：", fails)

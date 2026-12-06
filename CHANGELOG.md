@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- **新增「最强模式」（不计成本）**：`sec-workflow` §5.7 定义四维深度要求（多视角独立假设 / 全量端点台账 / 模式扩散 / 多轮对抗证伪），由新判据 **S39** 机检；`init_ledger.py --strongest` 可直接生成带该段的骨架，`[最强模式]` 段头标记可被导入器读回。核心是"换维度优于同维堆量"——把同一端点多测五十遍在台账上与只测一遍完全同形，故四维缺一即判 FAIL。
+- 修复 C8 把文件名令牌（`evidence.json` / `capture.ps1`）误判成 secbrowser 不存在方法：首段撞命名空间的文件名不再算方法引用，并补正反两条回归用例（真方法名仍须被抓，防白名单把判据放空）。
+- 修复两处测试夹具依赖发布版脱敏策略的旧内容（C22 与 `redact_hosts` 用例写死已移除的客户根域），改为从 `redaction_policy.json` 反推，策略变化不再让用例误红。
 - 新增根级 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`，给使用本仓库的 Agent 提供统一入口。
 - 新增机器可读 `registry.json` 与 `tools/build_registry.py`；`SKILLS.md` 保持人工真相源，安装器同步携带索引，CI 校验索引与磁盘零差异。
 - `CONTRIBUTING.md` / `SECURITY.md` 移到根级以便 GitHub 识别；新增 `CODE_OF_CONDUCT.md`。

@@ -2094,6 +2094,26 @@ SECTION_TABLE = {
     "unt": ("| 端点 | 态 | 原因 |", "| --- | --- | --- |"),
     "sys": ("| 类 | 端点/入口 | 假设与结论 | 证据 |", "| --- | --- | --- | --- |"),
 }
+# 「最强模式」子段：只在该资产声明了 `mode: strongest` 时渲染/判据。
+# 与其余子段同构（标题+表），故仍走 `_sub_block`；区别只在**默认不出现**——
+# 常规台账不该被强加一张空表（那会让每个资产都多一条无内容的段）。
+STRONG_SECTION_KEY = "strg"
+STRONG_SECTION_TITLE = "最强模式全量覆盖（不计成本 · 四视角/全量端点/模式扩散/多轮证伪）"
+STRONG_TABLE = ("| 维度 | 覆盖对象 | 状态 | 证据/落点 |", "| --- | --- | --- | --- |")
+# 最强模式的四个强制维度。**不是可选项**：声明 strongest 后四维缺一即 FAIL——
+# 「不计成本」若只体现在某一维堆量，效果与常规模式无差（见 §8 的收益排序）。
+STRONG_DIMENSIONS = (
+    ("多视角独立假设", "四视角各自产出假设且互不可见（业务语义/参数特征/序列状态/证伪审计）"),
+    ("全量端点台账", "逐端点建格，不以模块结论外推（含写端点 L0–L2）"),
+    ("模式扩散", "已确认模式横向铺到同类端点/同类资产"),
+    ("多轮对抗证伪", "结论经至少一轮「只找反例」复审并留推翻记录"),
+)
+STRONG_DIM_KEYS = tuple(d for d, _ in STRONG_DIMENSIONS)
+# 维度状态：与矩阵格同一套已判定/未测语义，但不复用 `classify_state`
+# （那一套的未测态是「端点级」语境，这里问的是「这一维做了没有」）。
+STRONG_DIM_STATES = ("done", "partial", "not_tested")
+STRONG_MODE_KEY = "mode"
+STRONG_MODE_VALUE = "strongest"
 # 类台账条目：`segs` 是原文全部竖线段（回放用），派生视图靠**形态守卫**抽取——
 # 盲猜段位会让 2 段行（`<类>|<结果>`，src6）与 3 段行（`<类>|<playbook>|<结果>`）
 # 互相错认（实测 2 段行被渲染出尾随空段、reason 被读成 playbook）。
@@ -4197,6 +4217,66 @@ def _validate_asset(a, scope, seen_host, A, ledger=None):
               f"工具阳性只是候选，须回 secbrowser 以登录态重放该请求并取 `req#` 指纹"
               f"才可落库（§3.1 工具择机判据第三步）")
 
+    # ---- S39 最强模式（不计成本）的四维落盘 ----
+    # 病灶：常规模式的所有门禁都在守「账有没有写对」，没有一条守「投入够不够深」。
+    # 于是「不计成本」只能靠人自觉——而它恰恰是最容易被省掉的部分：把同一端点多测
+    # 五十遍也算「更细致」，台账上完全看不出来（S8/S34 只看有没有结论，不看深度）。
+    # 四维是**收益排序**（见 §8）：换维度 > 同维堆量。缺任一维时「最强」名不副实。
+    if is_strongest(a):
+        _strong_rows = a.get("strongest") or []
+        _seen_dim = {}
+        for e in _strong_rows:
+            _dim = str(e.get("dim") or "").strip()
+            _st = str(e.get("state") or "").strip().lower()
+            if _dim in _seen_dim:
+                A("WARN", "S39", f"{tag}: 最强模式维度 `{_dim}` 重复出现——每维只应有一行"
+                                 f"（多行会让「哪行是结论」不可判）")
+                continue
+            _seen_dim[_dim] = e
+            if _dim not in STRONG_DIM_KEYS:
+                A("WARN", "S39", f"{tag}: 最强模式维度 `{_dim}` 不在四维枚举"
+                                 f"（{'、'.join(STRONG_DIM_KEYS)}）——自造维度无法与"
+                                 f"「换维优于堆量」的收益排序对齐")
+                continue
+            if _st not in STRONG_DIM_STATES:
+                A("FAIL" if status == "[x]" else "WARN", "S39",
+                  f"{tag}: 最强模式 `{_dim}` 状态 `{_st or '空'}` 非规范"
+                  f"（须 ∈ {'/'.join(STRONG_DIM_STATES)}）——未测与已做必须可区分")
+                continue
+            if _st == "done" and not hyp_has_action_anchor(
+                    " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))):
+                A("FAIL" if status == "[x]" else "WARN", "S39",
+                  f"{tag}: 最强模式 `{_dim}` 标 done 但无可复核落点"
+                  f"（`{str(e.get('evidence') or '空').strip()[:40]}`）——"
+                  f"「做了」与「没做」在台账上必须可分辨，须给 `req#N`/严格指纹/"
+                  f"假设编号/finding 号任一（同 S27/S28 的可重放概念）")
+            if _st in ("partial", "not_tested") and not str(e.get("evidence") or "").strip():
+                A("WARN", "S39", f"{tag}: 最强模式 `{_dim}` 标 {_st} 但未写阻在哪——"
+                                 f"partial 须写剩下哪面没做，not_tested 须写为什么不适用")
+        _missing = [d for d in STRONG_DIM_KEYS if d not in _seen_dim]
+        if _missing:
+            A("FAIL" if status == "[x]" else "WARN", "S39",
+              f"{tag}: 声明最强模式但 {len(_missing)}/4 个维度未落盘"
+              f"（{'、'.join(_missing)}）——四维是「不计成本」的兑现清单，"
+              f"缺维即名不副实；确实不适用须显式 not_tested + 理由")
+        elif all(str(_seen_dim[d].get("state") or "").strip().lower() == "done"
+                 for d in STRONG_DIM_KEYS):
+            A("PASS", "S39", f"{tag}: 最强模式四维均已落盘且带可复核落点")
+        else:
+            _nt = [d for d in STRONG_DIM_KEYS
+                   if str(_seen_dim[d].get("state") or "").strip().lower() != "done"]
+            A("PASS", "S39", f"{tag}: 最强模式四维已落盘（{len(_nt)} 维非 done 已归因）")
+        # 最强模式与「测透」的关系：四维有 not_tested 时不得标 [x]——
+        # 「不计成本」模式下没做的维度只能是「不适用」，不适用要写理由，
+        # 而写了理由也不该与「已测透」同档（否则最强模式反而不如常规模式诚实）。
+        _hard_nt = [d for d in STRONG_DIM_KEYS
+                    if str((_seen_dim.get(d) or {}).get("state") or "").strip().lower()
+                    == "not_tested"]
+        if _hard_nt and status == "[x]":
+            A("FAIL", "S39", f"{tag}: 标 [x] 但最强模式 {len(_hard_nt)} 维为 not_tested"
+                             f"（{'、'.join(_hard_nt)}）——未做的维度与「已测透」互斥；"
+                             f"要么补做，要么该资产最高只能 [~]")
+
 
 def _check_hyp_closure(hyps, tag, hard, ledger, A, seen_ids=None):
     """S19 假设侧四条不变量的共用实现（资产级与簇级同判据 · 第 ⑤ 条抽公用）。
@@ -4563,8 +4643,24 @@ def _sections(a):
     原文无 `sections` 时用默认全集（`init_ledger` 骨架产出的台账即此路径）。原文有
     `sections` 则**完全按原文的键序/标题/有无**渲染——src6 的标题是 `序列/状态机（CP4）`
     且整段**没有「系统性横向类」**，硬套默认标题会既改题又凭空多出一张空表。
+
+    最强模式段（`strg`）是**按 `mode` 字段补**的：它不在 `SECTION_DEFAULTS` 里
+    （否则每个常规资产都多一张空表），但一旦 `mode=strongest` 就必须出现——
+    该段是 S39 的落盘载体，缺段即判据无处读。
     """
-    return a.get("sections") or [{"key": k, "title": t} for k, t in SECTION_DEFAULTS]
+    secs = a.get("sections")
+    if secs:
+        out = list(secs)
+    else:
+        out = [{"key": k, "title": t} for k, t in SECTION_DEFAULTS]
+    if is_strongest(a) and not any(s.get("key") == STRONG_SECTION_KEY for s in out):
+        out = out + [{"key": STRONG_SECTION_KEY, "title": STRONG_SECTION_TITLE}]
+    return out
+
+
+def is_strongest(a):
+    """该资产是否声明了最强模式（`mode: strongest`）。"""
+    return str((a or {}).get(STRONG_MODE_KEY) or "").strip().lower() == STRONG_MODE_VALUE
 
 
 def _section_rows(a, key):
@@ -4583,6 +4679,10 @@ def _section_rows(a, key):
         return [_md_row([e.get("cls", ""), e.get("target", ""), e.get("conclusion", ""),
                          e.get("evidence", "")])
                 for e in a.get("systemic") or []]
+    if key == STRONG_SECTION_KEY:
+        return [_md_row([e.get("dim", ""), e.get("scope", ""), e.get("state", ""),
+                         e.get("evidence", "")])
+                for e in a.get("strongest") or []]
     return []
 
 
@@ -4610,7 +4710,8 @@ def render_coverage(ledger):
             parts += ["---", ""]
         roles = a.get("roles") or DEFAULT_ROLES
         parts += [f"### {a.get('host','')} 授权矩阵 [{a.get('type','web')}] "
-                  f"[{a.get('tier','')}] [{a.get('section_note') or ''}]", ""]
+                  f"[{a.get('tier','')}] [{a.get('section_note') or ''}]"
+                  + (" [最强模式]" if is_strongest(a) else ""), ""]
         for ln in (a.get("pre_matrix") or []):
             parts.append(ln)
         if a.get("pre_matrix"):
@@ -4649,6 +4750,8 @@ def render_coverage(ledger):
                 parts.append("")
                 continue
             header, ssep = SECTION_TABLE.get(key, ("", ""))
+            if key == STRONG_SECTION_KEY:
+                header, ssep = STRONG_TABLE
             _sub_block(parts, title, sec_raw.get(key), header, ssep, _section_rows(a, key))
     # 共享面簇（第 ③ 条重构）：跨资产共享面是**清单级**实体（不属于任一资产段），
     # 故渲染为 H2 段（**不是** `### `——E0 把 `### ` 当资产/子段标题，H2 才是"非分隔符"的普通段）。

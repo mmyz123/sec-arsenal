@@ -406,7 +406,13 @@ def _c22():
     # 占位域名用**拼接**构造：C22 会扫 `scripts/*.py`，源码里写完整域名会让守卫在本套件
     # 自己的文件上报警（真实夹具里曾出现客户子域，那正是被测对象，不能被当成泄漏）。
     # 注入进 md 的却是完整形态，判据一样命中。
-    fake = "x." + "corp" + ".com"
+    # 根域**从策略表反推**而非写死：发布版策略表随客户变化（脱敏后是 example 系），
+    # 写死的根域会让这条用例在策略一改就变红——红的是夹具不是被测逻辑。
+    _pol = json.loads((SRC / "references" / "redaction_policy.json")
+                      .read_text(encoding="utf-8"))
+    _roots = [r for r in (_pol.get("client_root_domains") or []) if r]
+    assert _roots, "策略表无 client_root_domains——C22 夹具无输入"
+    fake = "x." + _roots[0]
     _sub("references/ledger_notes.md",
          "`### {host} 授权矩阵 [web] [高价值] [判定依据]`",
          f"`### {fake} 授权矩阵 [web] [高价值] [判定依据]`")
@@ -592,6 +598,30 @@ def main():
             restore(_rels)
             check(any(not x.startswith("PASS") and _needle in x for x in _got),
                   _label, f"实际：{[x[:80] for x in _got[:2]] or '（该段无条目）'}")
+
+        print("=" * 78)
+        print("C8 补充出口：文件名形态的令牌不是方法引用（第一段撞命名空间也不许误报）")
+        # C8 判「反引号内的 ns.method 是否存在」，而 `evidence.json` / `capture.ps1`
+        # 这类**文件名**的首段恰好与真实命名空间同名（api.md 确有 `evidence.*`、
+        # `capture.*`）→ 被判成「教了不存在的方法」。实测这条误报在基线里长期存在，
+        # 让 C8 恒 FAIL、进而拖垮「基线 FAIL 0」元判据（判据一红，整套注入回归的
+        # 归因能力就没了：注入后新增的报出无法与既有噪声区分）。
+        restore([C_SKILL])
+        _append(C_SKILL, "\n导出落盘为 `evidence.json`，截图用 `capture.ps1` 完成。\n")
+        _got = sections(run(only="C8")).get("C8", [])
+        restore([C_SKILL])
+        check(not any("evidence.json" in x or "capture.ps1" in x for x in _got),
+              "C8-补充 a 文件名令牌（evidence.json / capture.ps1）→ 不算方法引用，不报",
+              f"实际：{[x[:90] for x in _got[:2]] or '（该段无条目）'}")
+
+        # 反向守卫：真方法名仍须被抓——否则「加个扩展名白名单」会把判据整体放空。
+        restore([C_SKILL])
+        _append(C_SKILL, "\n取证用 `browser.probeNonexistentMethod` 取回显。\n")
+        _got = sections(run(only="C8")).get("C8", [])
+        restore([C_SKILL])
+        check(any("probeNonexistentMethod" in x for x in _got),
+              "C8-补充 b 真方法名仍被抓（白名单没把判据放空）",
+              f"实际：{[x[:90] for x in _got[:2]] or '（该段无条目）'}")
 
         print("=" * 78)
         print("C6 补充出口：环1↔环2 的「有触发条件」须按「加载」列判定（提及 ≠ 触发条件）")

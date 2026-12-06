@@ -29,7 +29,8 @@ import ledgerlib as L                                       # noqa: E402
 # 子段标题 → 段键（顺序敏感：`类台账` 须先于 `台账` 命中）
 SECTION_KEYS = (("序列", "seq"), ("状态机", "seq"), ("模板外", "cp5"), ("未测原因", "unt"),
                 ("类台账", "cls"), ("类台帐", "cls"), ("台账", "cls"),
-                ("系统性", "sys"), ("横向类", "sys"))
+                ("系统性", "sys"), ("横向类", "sys"),
+                ("最强模式", L.STRONG_SECTION_KEY))
 HYP_FILE_RE = re.compile(r"^\s*(?:-|\*)?\s*假设\s*([A-Za-z]\d+)\s*[:：]\s*(.+)$")
 HYP_CHAN_RE = re.compile(r"^\s*(?:-|\*)?\s*通\s*道\s*([A-Ba-b])\s*[:：]\s*(.+)$")
 HOST_RE = re.compile(r"(?:\*\.)?[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
@@ -758,9 +759,18 @@ def _parse_asset_block(lines, host):
             if "能力升级轮回访" in ln and not revisit:
                 revisit = re.split(r"[:：]", ln, maxsplit=1)[-1].strip()
 
+    stg = V.pick(subs, ["最强模式"])
+    strongest = []
+    if stg:
+        _, data = _table_after(stg, lambda s: False)
+        for c in data:
+            if len(c) >= 4:
+                strongest.append({"dim": c[0], "scope": c[1],
+                                  "state": c[2], "evidence": c[3]})
+
     ab = next((ln.strip() for ln in lines
                if any(k in ln.lower() for k in L.SECOND_IDENTITY_KEYS)), "")
-    return {"roles": roles, "matrix": rows, "baseline": _parse_baseline_lines(baseline_raw),
+    return {"strongest": strongest, "roles": roles, "matrix": rows, "baseline": _parse_baseline_lines(baseline_raw),
             "baseline_raw": baseline_raw, "baseline_pos": baseline_pos,
             "pre_matrix": pre_matrix, "post_matrix": post_matrix,
             "matrix_note": pre_matrix + post_matrix, "sections": sections, "sec_raw": sec_raw,
@@ -994,6 +1004,11 @@ def run(d):
                     merged["tier"] = brackets[1]
                 if len(brackets) > 2:
                     merged["section_note"] = brackets[2]
+                # 第 4 个括号注 `[最强模式]` = 模式声明（S39 的判据开关）。
+                # 它是**段头的一部分**，不是 section_note 的补充——两者语义不同，
+                # 合并会让「模式」随 note 改写而静默失效。
+                if len(brackets) > 3 and brackets[3].strip() == "最强模式":
+                    merged[L.STRONG_MODE_KEY] = L.STRONG_MODE_VALUE
                 break
         out_assets.append(merged)
     title = ""

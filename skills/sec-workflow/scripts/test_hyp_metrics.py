@@ -121,25 +121,37 @@ def t09b():
     `notcorp.example.com` 必须不换（点号边界）——尾缀判定会把反例域名当成客户资产；
     `<sub>.corp.example.com` 必须不换——它是「拼接生成不出三级域」的教学模板，换掉就成乱码。
     """
-    # 客户根域一律**拼接**构造：C22 会扫 `scripts/*.py`，本测试若写字面量就等于自己泄漏一次。
-    K = "corp"
-    assert C.redact_hosts(f"https://app.{K}.com/cas/login") == "https://{target}/cas/login"
-    assert C.redact_hosts(f"https://a.b.aicloud.{K}.com.cn/p") == "https://{target}/p"
-    for keep in ("https://github.com/foo", f"https://{K}.com/x",
-                 f"https://{{host}}.{K}.com/x", "https://probe.example.com/p",
-                 f"not{K}.com", f"{K}.com.evil.com"):
+    # 客户根域**从策略表反推**，不写字面量——两个理由：
+    #   ① C22 会扫 `scripts/*.py`，写字面量等于自己泄漏一次；
+    #   ② 发布版的策略表随客户变化（脱敏后是 example 系根域），写死的根域会让这条
+    #      用例在策略一改就变红——红的是夹具不是被测逻辑，与 `_recon_time` 同理。
+    pol = C.RD.policy()
+    roots = [r for r in (pol.get("client_root_domains") or []) if r]
+    assert roots, "策略表无 client_root_domains——脱敏判据无输入"
+    root = roots[0]
+    sub = f"app.{root}"
+    assert C.redact_hosts(f"https://{sub}/cas/login") == "https://{target}/cas/login"
+    # 深层子域（含多级前缀）同样命中——「拼接生成不出三级域」的漏测形态
+    deep = f"a.b.aicloud.{root}"
+    assert C.redact_hosts(f"https://{deep}/p") == "https://{target}/p"
+    for keep in ("https://github.com/foo", f"https://{root}/x",
+                 f"https://{{host}}.{root}/x", "https://probe.example.com/p",
+                 f"not{root}", f"{root}.evil.com"):
         assert C.redact_hosts(keep) == keep, f"不该替换：{keep} → {C.redact_hosts(keep)}"
 
     # `%2F` 编码形态：`2F` 会被正则当成首标签吃进来（真实台账 src8 的
     # `?service=%2F%2Fexample.org`、`https%3A%2F%2F…%2F` 都是这个形态）。
     # 切掉编码尾巴再判 + 替换时保留尾巴，才能既脱敏又不把 `%2F` 咬掉半截。
     assert C.redact_hosts("?service=%2F%2Fexample.org") == "?service=%2F%2Fexample.org"
-    assert (C.redact_hosts(f"service=https%3A%2F%2Fapp.{K}.com%2F")
+    assert (C.redact_hosts(f"service=https%3A%2F%2F{sub}%2F")
             == "service=https%3A%2F%2F{target}%2F")
 
     # 新客户根域靠**台账授权范围反推**，不靠记忆：曾漏掉 partner.example.com，
     # 结果该客户的子域既不被写入端换掉、也不被 C22 判 FAIL（两侧都以为守着）。
-    assert C.is_client_host(f"daaspaasadmin.{'partner'}.com.cn"), "partner.example.com 未登记进策略表"
+    # 每个登记根域都必须被判成 client——漏登记一个，它的子域就既不被写入端换掉、
+    # 也不被 C22 判 FAIL（两侧都以为守着）。
+    for r in roots:
+        assert C.is_client_host(f"daaspaasadmin.{r}"), f"{r} 未登记进策略表"
 
     # 两端必须是**同一个函数**——判定一旦分叉，「写入端漏换的域名校验端也扫不出」，
     # 而两侧都以为自己守住了。

@@ -449,7 +449,7 @@
     },
     "sec-workflow": {
       "path": "skills/sec-workflow/SKILL.md",
-      "when": "开始一次完整授权测试。统一总入口，先写假设再动手，调度其他所有 skill",
+      "when": "开始一次完整授权测试。统一总入口，先写假设再动手，调度其他所有 skill。要求「不计成本、效果最强」时启用 §5.7 最强模式（四维：多视角假设/全量端点/模式扩散/对抗证伪，S39 机检）",
       "group": "orchestration"
     },
     "secbrowser-agent": {

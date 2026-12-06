@@ -634,6 +634,14 @@ def check_secbrowser_method_refs(rep):
         return
     ns = {d.split(".")[0] for d in sig}
     bad = []
+    # 文件名形态的令牌不是方法调用：`evidence.json` / `capture.ps1` 这类反引号令牌的
+    # 第一段恰好与某个真实命名空间同名（api.md 确有 `evidence.*`、`capture.*`），
+    # 于是被误判成「教了不存在的方法」。判据是**末段是不是文件扩展名**——真实方法名
+    # 不会以 `.json`/`.ps1` 结尾，这条守卫零误报（比维护命名空间黑名单稳：黑名单会随
+    # api.md 增删命名空间而漂移）。扩展名清单取本项目实际出现的文件类型。
+    FILE_EXT = {"json", "ps1", "py", "md", "txt", "png", "jpg", "jpeg", "yaml", "yml",
+                "csv", "log", "sh", "bat", "exe", "dll", "zip", "html", "js", "cs",
+                "xml", "pdf", "toml", "ini", "cfg", "conf", "sql", "har", "pcap"}
     # 专家侧只扫与本工作流配套的（其 prompt 教 agent 调 secbrowser）；其他生态的
     # 专家（qclaw 等，技能来自外部集合）不属本工作流，其 browser.* 可能指别的封装。
     experts = [f for f in expert_mds() if f.parent.parent.name in C8_EXPERT_DIRS]
@@ -642,6 +650,8 @@ def check_secbrowser_method_refs(rep):
         for i, l in enumerate(read(f).splitlines(), 1):
             for tok in re.findall(r"`([a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)+)`", l):
                 parts = tok.split(".")
+                if parts[-1].lower() in FILE_EXT:
+                    continue      # 文件名（evidence.json / capture.ps1），不是方法
                 if parts[0] not in ns:
                     continue      # 非 secbrowser 命名空间（api.md 等文件名形态）
                 # 只校验 ns.method 两级——`ns.method.field` 是返回字段路径（如
@@ -1063,9 +1073,10 @@ def check_test_counts(rep):
     #     **新增断言桶必须同时登记到这里**，否则 C13 会按旧口径少算——
     #     文档声明数与实跑数于是各说一个数，而「实跑数」还更大，漂移会被误读成
     #     「文档写多了」（方向反了：真问题是守卫漏了新桶）。
-    _ACC_BUCKETS = ("checks", "s20_checks")
+    _ACC_BUCKETS = ("checks", "s20_checks", "s39_checks")
     _HELPER_BUCKETS = {"s15_checks": "_s15_case", "enum_checks": "_enum_unit",
-                       "s37_checks": "_s37_case", "s20_checks": "_s20_case"}
+                       "s37_checks": "_s37_case", "s20_checks": "_s20_case",
+                       "s39_checks": "_s39_case"}
 
     def _ledgerlib_count(tree):
         """`case(...)` 调用数 + 断言桶元素数（按各桶的真实构造方式计）。
