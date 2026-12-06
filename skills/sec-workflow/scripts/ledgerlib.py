@@ -2114,6 +2114,161 @@ STRONG_DIM_KEYS = tuple(d for d, _ in STRONG_DIMENSIONS)
 STRONG_DIM_STATES = ("done", "partial", "not_tested")
 STRONG_MODE_KEY = "mode"
 STRONG_MODE_VALUE = "strongest"
+
+
+def strong_has_anchor(blob):
+    """S39 专用：落点文本是否含**可指向台账实体**的引用。
+
+    与 `hyp_has_action_anchor`（S27 专用）**刻意不同**：S27 问的是「结论有没有测试
+    动作痕」，故只认 `req#N` 与严格指纹——假设编号、finding 号都不是「哪次请求」。
+    但 S39 的四维产出物本来就不是请求：多视角假设的产出是假设条目、模式扩散的产出是
+    已确认 finding 或被扩散到的另一台 host。用 S27 的口径去判 S39，会把「引用假设
+    编号」误判成「无落点」（这正是初版 S39 的缺陷——报错文案写了「假设编号/finding 号
+    也算」，判据却只认 req#，文案与实现互相矛盾）。
+
+    故此处单列：`req#N` / 严格指纹 / curl 块 / 假设编号 / finding 号 / URL 主机 任一即可。
+    **具体该是哪一类由 `_strong_dim_check` 按维度判**——本函数只做「有没有可指实体」的
+    粗筛，让「一个都没写」与「写错类型」给出不同文案（前者修文案，后者修内容）。
+    """
+    t = str(blob or "")
+    if hyp_has_action_anchor(t):
+        return True
+    return bool(HYP_ID_RE.search(t) or FINDING_ID_RE.search(t)
+                or HOST_IN_URL_RE.search(t))
+
+
+def _strong_anchor_kinds(blob):
+    """落点文本 → 它引用了哪几类实体（`req` / `finding` / `hyp` / `host` / `curl`）。
+
+    用途是 S39 的**维度专属落点**判定：光有「一个可复核锚点」不够——四维各自的落点
+    必须指向**该维度真正产出的那类实体**。否则同一个 `req#40` 可以同时充当「四视角
+    假设已产出」「全量端点已建格」「模式已扩散」「已做对抗复审」的证明，四维门禁
+    退化成一次填表。这是本判据存在的全部理由。
+    """
+    t = str(blob or "")
+    out = set()
+    if re.search(r"req#\d+", t):
+        out.add("req")
+    if FINDING_ID_RE.search(t):
+        out.add("finding")
+    if HYP_ID_RE.search(t):
+        out.add("hyp")
+    if CURL_BLOCK_RE.search(norm_fp_text(t)):
+        out.add("curl")
+    for m in HOST_IN_URL_RE.finditer(t):
+        out.add("host")
+    return out
+
+
+def _strong_dim_check(ledger, a, dim, blob):
+    """S39 的**维度专属**落点判据 → `(ok, 说明)`。
+
+    四个维度各自要求引用**不同类别**的实体，因为它们的产出物本来就不同：
+
+    | 维度 | 产出物 | 落点须引用 |
+    |---|---|---|
+    | 多视角独立假设 | 假设条目 | 本资产假设表里**真实存在**的假设编号，且 ≥2 个不同编号 |
+    | 全量端点台账 | 端点矩阵格 | 台账内**真实存在**的 `req#`（且矩阵有真实对象行） |
+    | 模式扩散 | 被扩散到的其他端点/资产 | `F-NNN`（已确认模式）**或**台账内另一台 host |
+    | 多轮对抗证伪 | 被推翻的结论 | 一条 `refuted` 的假设，或一个 finding |
+
+    「真实存在」这一层是关键：只写 `H-99` / `req#9999` / `F-9` 也能过 `hyp_has_action_anchor`
+    （它只验形态），但那些编号在台账里不存在——**结论挂在空气上**。这里把引用与
+    台账实体做交叉核对（判据原语复用 `expand_req_ids` / `finding_hyp_refs`，
+    不另写一套抽取）。
+    """
+    hyps = asset_hypotheses(ledger, a)
+    hyp_ids = {str(h.get("id") or "").strip() for h in hyps}
+    hyp_ids.discard("")
+    refuted = {str(h.get("id") or "").strip() for h in hyps
+               if hyp_outcome(h) == "refuted"}
+    fnd_ids = {str(f.get("id") or "").strip() for f in (ledger.get("findings") or [])}
+    # **排除待判字段自身**：`_ledger_req_ids` 的口径是「assets 子树全部字符串」，
+    # 而 `strongest` 段也在 assets 里——直接用它比对，落点里写的 `req#9999` 会因为
+    # 「它自己就在台账里」而自证通过（判据拿被检验的证词当证据）。故从副本里剔掉
+    # `strongest` 再取 req# 全集：这一维要证明的是「端点证据来自**别处**已入账的请求」。
+    _lg_wo_strong = {"assets": [{k: v for k, v in x.items() if k != "strongest"}
+                                for x in (ledger.get("assets") or [])]}
+    ledger_reqs = _ledger_req_ids(_lg_wo_strong)
+    other_hosts = {str(x.get("host") or "").strip().lower()
+                   for x in (ledger.get("assets") or [])} - {str(a.get("host") or "").lower()}
+    blob = str(blob or "")
+    cited_h = set(HYP_ID_RE.findall(blob))
+    cited_f = set(FINDING_ID_RE.findall(blob))
+    cited_r = expand_req_ids(blob)
+    cited_hosts = {m.group(1).split(":")[0].lower() for m in HOST_IN_URL_RE.finditer(blob)}
+
+    if dim == "多视角独立假设":
+        real = cited_h & hyp_ids
+        if not cited_h:
+            return False, ("未引用任何假设编号——这一维的产出物是假设，"
+                           "落点须写本资产假设表里的编号（如 `H-01,H-05`）")
+        ghost = sorted(cited_h - hyp_ids)
+        if ghost:
+            return False, (f"引用的假设 {'/'.join(ghost)} 不在本资产假设表里"
+                           f"——结论挂在空气上（写真实编号，或先补假设）")
+        if len(real) < 2:
+            return False, (f"只引用了 1 条假设（{next(iter(real))}）——四视角各产假设，"
+                           f"落点须 ≥2 个不同编号才能证明「多视角」而非「一条假设反复写」")
+        return True, ""
+
+    if dim == "全量端点台账":
+        if not cited_r:
+            return False, ("未引用任何 `req#`——这一维的产出物是逐端点矩阵格，"
+                           "落点须给端点请求的 `req#`（可再加严格指纹）")
+        ghost = sorted(cited_r - ledger_reqs)
+        if ghost:
+            return False, (f"引用的 req# {ghost[:4]} 不在本台账内"
+                           f"——端点证据须来自本台账已入账的请求")
+        rows = [r for r in (a.get("matrix") or []) if not r.get("decl")]
+        if not rows:
+            return False, ("本资产矩阵无真实对象行——「全量端点台账」无从谈起"
+                           f"（只有声明行不算逐端点建格）")
+        return True, ""
+
+    if dim == "模式扩散":
+        if cited_f & fnd_ids:
+            return True, ""
+        if cited_hosts & other_hosts:
+            return True, ""
+        ghost_f = sorted(cited_f - fnd_ids)
+        if ghost_f:
+            return False, (f"引用的 finding {'/'.join(ghost_f)} 不在本台账 findings 里"
+                           f"——扩散依据须是已确认的模式")
+        return False, ("未引用已确认 finding（`F-NNN`）也未引用台账内另一台 host"
+                       "——这一维的产出物是「铺到别处」，落点须写扩散到了哪个端点/资产")
+
+    if dim == "多轮对抗证伪":
+        if cited_h & refuted:
+            return True, ""
+        if cited_f & fnd_ids:
+            return True, ""
+        return False, ("未引用被推翻的假设（`refuted`）或 finding——"
+                       "这一维的产出物是「反例」，落点须写推翻了什么；"
+                       "只写「已做复审」等于没做")
+
+    return True, ""
+
+
+def strong_dim_anchor_conflicts(rows):
+    """同一落点被 ≥3 个维度共用 → 返回冲突说明（S39 的防形式主义判据）。
+
+    四维产出物不同，落点理应不同。一个 `req#40 reqhash:abc123` 同时充当四个维度的
+    证明，说明落点是**为了过门禁填的**，不是真的分四步做的。阈值取 3 而非 2：两条
+    维度偶尔可共用一个锚点（如「全量端点」的 req# 同时是「对抗复审」里重放的那次），
+    但三条以上共用就没有合理解释了。
+    """
+    seen = {}
+    for e in rows or []:
+        st = str(e.get("state") or "").strip().lower()
+        if st != "done":
+            continue
+        blob = " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))
+        for tok in re.findall(r"req#\d+|F-\d+|[A-Za-z]-\d+", blob):
+            seen.setdefault(tok, set()).add(str(e.get("dim") or "").strip())
+    return [(tok, sorted(dims)) for tok, dims in seen.items() if len(dims) >= 3]
+
+
 # 类台账条目：`segs` 是原文全部竖线段（回放用），派生视图靠**形态守卫**抽取——
 # 盲猜段位会让 2 段行（`<类>|<结果>`，src6）与 3 段行（`<类>|<playbook>|<结果>`）
 # 互相错认（实测 2 段行被渲染出尾随空段、reason 被读成 playbook）。
@@ -4243,16 +4398,32 @@ def _validate_asset(a, scope, seen_host, A, ledger=None):
                   f"{tag}: 最强模式 `{_dim}` 状态 `{_st or '空'}` 非规范"
                   f"（须 ∈ {'/'.join(STRONG_DIM_STATES)}）——未测与已做必须可区分")
                 continue
-            if _st == "done" and not hyp_has_action_anchor(
-                    " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))):
-                A("FAIL" if status == "[x]" else "WARN", "S39",
-                  f"{tag}: 最强模式 `{_dim}` 标 done 但无可复核落点"
-                  f"（`{str(e.get('evidence') or '空').strip()[:40]}`）——"
-                  f"「做了」与「没做」在台账上必须可分辨，须给 `req#N`/严格指纹/"
-                  f"假设编号/finding 号任一（同 S27/S28 的可重放概念）")
+            if _st == "done":
+                _blob = " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))
+                if not strong_has_anchor(_blob):
+                    A("FAIL" if status == "[x]" else "WARN", "S39",
+                      f"{tag}: 最强模式 `{_dim}` 标 done 但无可复核落点"
+                      f"（`{str(e.get('evidence') or '空').strip()[:40]}`）——"
+                      f"「做了」与「没做」在台账上必须可分辨，须给 `req#N`/严格指纹/"
+                      f"假设编号/finding 号任一（同 S27/S28 的可重放概念）")
+                else:
+                    # 形态合规只是第一层。第二层：落点必须指向**该维度真正产出的那类
+                    # 实体**，且那些实体在台账里真实存在。否则同一个 req# 能同时充当
+                    # 四维的证明，门禁退化成一次填表（`_strong_dim_check` 的 docstring
+                    # 给了四维各自的产出物对照表）。
+                    _ok, _why = _strong_dim_check(ledger, a, _dim, _blob)
+                    if not _ok:
+                        A("FAIL" if status == "[x]" else "WARN", "S39",
+                          f"{tag}: 最强模式 `{_dim}` 的落点与这一维的产出物不符——{_why}")
             if _st in ("partial", "not_tested") and not str(e.get("evidence") or "").strip():
                 A("WARN", "S39", f"{tag}: 最强模式 `{_dim}` 标 {_st} 但未写阻在哪——"
                                  f"partial 须写剩下哪面没做，not_tested 须写为什么不适用")
+        # 跨维度共用同一落点：四维产出物不同，落点理应不同。同一编号被 ≥3 维共用
+        # 说明落点是为过门禁填的，不是真分四步做的。
+        for _tok, _dims in strong_dim_anchor_conflicts(_strong_rows):
+            A("WARN", "S39", f"{tag}: 最强模式 {len(_dims)} 个维度共用落点 `{_tok}`"
+                             f"（{'、'.join(_dims)}）——四维产出物不同，共用同一锚点通常是"
+                             f"「为过门禁而填」，不是真按四步执行")
         _missing = [d for d in STRONG_DIM_KEYS if d not in _seen_dim]
         if _missing:
             A("FAIL" if status == "[x]" else "WARN", "S39",

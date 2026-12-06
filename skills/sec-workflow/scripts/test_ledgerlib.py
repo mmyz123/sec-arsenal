@@ -1755,15 +1755,54 @@ def _s39_case(label, lg, want_pos, want_neg=()):
                            f"实际 S39={sorted(c for c in got if c[0] == 'S39')}", False))
 
 
+# 四维各自的**合法落点**：每维指向它真正产出的那类实体（S39 的维度专属判据）。
+# 注意四者互不相同——若四维都写同一个 `req#40`，新判据会判「共用落点」，
+# 那正是本判据要抓的形式主义（见 `_strong_dim_check` 的对照表）。
+_STRONG_EVIDENCE = {
+    "多视角独立假设": "H-01、H-02 四视角各出（业务语义/参数特征/序列状态/证伪审计）",
+    "全量端点台账": "req#40 reqhash:abcdef123456",
+    "模式扩散": "F-001 已扩散至同类 delete 端点",
+    "多轮对抗证伪": "第 2 轮反例复审推翻 H-03（req#61）",
+}
+
+
 def _strong_lg(status="[x]", dims=None):
-    """声明最强模式的台账；`dims` 缺省给四维全 done + 可复核落点（合规基线）。"""
+    """声明最强模式的台账；`dims` 缺省给四维全 done + 各自的合法落点（合规基线）。
+
+    夹具必须让四维落点**各指向不同类型的实体**，否则「合规基线」本身就是形式主义的
+    样本——旧夹具四维同写 `req#40`，新判据一上线就把自己的基线判红了（那是对的）。
+    """
     lg = copy.deepcopy(BASE)
     a = lg["assets"][0]
     a["status"] = status
     a["mode"] = "strongest"
+    # 「多视角独立假设」要求 ≥2 个**真实存在**的假设编号；「对抗证伪」要求引用
+    # `refuted` 的假设——基线补两条假设与一条 finding，让四维落点都有实体可挂。
+    a["hypotheses"] = [
+        {"id": "H-01", "kind": "越权", "url": "/api/order",
+         "rationale": "若导出接口未校验归属，则可遍历导出他人订单",
+         "channel": "B", "channel_raw": "B（业务语义：订单导出）",
+         "source": "业务直觉", "class": "安全响应头",
+         "status": "已排除（与不存在路径 canary 同响应体哈希；req#40）"},
+        {"id": "H-02", "kind": "越权", "url": "/api/order/9",
+         "rationale": "若写端点不校验归属，则改他人订单归属可越权",
+         "channel": "B", "channel_raw": "B（业务语义：订单归属）",
+         "source": "业务直觉", "class": "安全响应头",
+         "status": "已证实（见 F-001）"},
+        {"id": "H-03", "kind": "越权", "url": "/api/order/9",
+         "rationale": "若删除端点不校验归属，则可删他人订单",
+         "channel": "B", "channel_raw": "B（业务语义：删除归属）",
+         "source": "业务直觉", "class": "安全响应头",
+         "status": "已排除（第二身份对比同响应；req#41）"},
+    ]
+    lg["findings"] = [{"id": "F-001", "host": "probe.example.com", "kind": "越权写",
+                       "endpoint": "/api/order/9", "severity": "中",
+                       "fingerprint": "req#41 reqhash:abcdef123456",
+                       "status": "已验证", "hypotheses": "H-02",
+                       "cwe": "CWE-639", "cvss": "—", "retest": "未复测"}]
     a["strongest"] = dims if dims is not None else [
         {"dim": d, "scope": "全资产", "state": "done",
-         "evidence": "req#40 reqhash:abcdef123456"} for d in L.STRONG_DIM_KEYS]
+         "evidence": _STRONG_EVIDENCE[d]} for d in L.STRONG_DIM_KEYS]
     return lg
 
 
@@ -1772,7 +1811,7 @@ _s39_case("S39-1 四维全 done 且带严格指纹 → 零报（合法必放行�
 
 _s39_case("S39-2 缺一维（模式扩散未落盘）→ FAIL（四维是兑现清单，缺维即名不副实）",
           _strong_lg(dims=[{"dim": d, "scope": "-", "state": "done",
-                            "evidence": "req#40 reqhash:abcdef123456"}
+                            "evidence": _STRONG_EVIDENCE[d]}
                            for d in L.STRONG_DIM_KEYS[:3]]),
           {("S39", "FAIL")})
 
@@ -1789,7 +1828,7 @@ _s39_case("S39-4 done 但无可复核落点（只写「做了」）→ FAIL（�
 _s39_case("S39-5 not_tested 未写阻在哪 → WARN（不适用要说明，否则与漏做同形）",
           _strong_lg(status="[~]", dims=[
               {"dim": d, "scope": "-", "state": "not_tested" if i == 0 else "done",
-               "evidence": "" if i == 0 else "req#40 reqhash:abcdef123456"}
+               "evidence": "" if i == 0 else _STRONG_EVIDENCE[d]}
               for i, d in enumerate(L.STRONG_DIM_KEYS)]),
           {("S39", "WARN")})
 
@@ -1797,20 +1836,58 @@ _s39_case("S39-6 标 [x] 却有维度 not_tested → FAIL（未做与已测透�
           _strong_lg(dims=[
               {"dim": d, "scope": "-", "state": "not_tested" if i == 0 else "done",
                "evidence": "不适用：本资产无同类端点" if i == 0
-               else "req#40 reqhash:abcdef123456"}
+               else _STRONG_EVIDENCE[d]}
               for i, d in enumerate(L.STRONG_DIM_KEYS)]),
           {("S39", "FAIL")})
 
 _s39_case("S39-7 同一维度重复两行 → WARN（哪行是结论不可判）",
           _strong_lg(dims=[{"dim": d, "scope": "-", "state": "done",
-                            "evidence": "req#40 reqhash:abcdef123456"}
+                            "evidence": _STRONG_EVIDENCE[d]}
                            for d in L.STRONG_DIM_KEYS] + [
               {"dim": L.STRONG_DIM_KEYS[0], "scope": "-", "state": "done",
-               "evidence": "req#40 reqhash:abcdef123456"}]),
+               "evidence": _STRONG_EVIDENCE[L.STRONG_DIM_KEYS[0]]}]),
           {("S39", "WARN")})
 
 _s39_case("S39-8 未声明最强模式的资产不判（常规模式零成本）",
           copy.deepcopy(BASE), set(), {("S39", "FAIL"), ("S39", "WARN")})
+
+# ---- S39 第二层：落点必须指向**该维度真正产出的那类实体** ----
+# 第一层（`strong_has_anchor`）只问「有没有可指实体」，形态一合规就放行。于是同一个
+# `req#40` 能同时充当四维的证明——四维门禁退化成一次填表。以下五条守第二层。
+def _dim_ev(dim, ev):
+    """把某一维的落点换成 `ev`，其余三维保持合法。"""
+    return [{"dim": d, "scope": "-", "state": "done",
+             "evidence": ev if d == dim else _STRONG_EVIDENCE[d]}
+            for d in L.STRONG_DIM_KEYS]
+
+
+_s39_case("S39-9 多视角维度只引用 1 条假设 → FAIL（一条假设反复写不算多视角）",
+          _strong_lg(dims=_dim_ev("多视角独立假设", "H-01 一个视角出的")),
+          {("S39", "FAIL")})
+
+_s39_case("S39-10 多视角维度引用了不存在的假设编号 → FAIL（结论挂在空气上）",
+          _strong_lg(dims=_dim_ev("多视角独立假设", "H-01、H-99 两视角")),
+          {("S39", "FAIL")})
+
+_s39_case("S39-11 全量端点维度引用台账内不存在的 req# → FAIL（证据不属本台账）",
+          _strong_lg(dims=_dim_ev("全量端点台账", "req#9999 reqhash:abcdef123456")),
+          {("S39", "FAIL")})
+
+_s39_case("S39-12 模式扩散维度只写「已扩散」不指对象 → FAIL（没写扩散到哪）",
+          _strong_lg(dims=_dim_ev("模式扩散", "已扩散到同类端点")),
+          {("S39", "FAIL")})
+
+_s39_case("S39-13 对抗证伪维度引用未推翻的假设 → FAIL（反例须是 refuted 的）",
+          _strong_lg(dims=_dim_ev("多轮对抗证伪", "第 2 轮复审 H-02")),
+          {("S39", "FAIL")})
+
+_s39_case("S39-14 三维系共用同一落点 → WARN（为过门禁而填，不是真分四步）",
+          _strong_lg(dims=[
+              {"dim": d, "scope": "-", "state": "done",
+               "evidence": ("req#40 reqhash:abcdef123456" if i < 3
+                            else _STRONG_EVIDENCE[d])}
+              for i, d in enumerate(L.STRONG_DIM_KEYS)]),
+          {("S39", "WARN")})
 
 for label, ok in s39_checks:
     print(("%s  | %s" % ("PASS" if ok else "MISS", label)))
