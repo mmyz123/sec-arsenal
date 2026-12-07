@@ -762,9 +762,15 @@ def _parse_asset_block(lines, host):
     stg = V.pick(subs, ["最强模式"])
     strongest = []
     if stg:
-        _, data = _table_after(stg, lambda s: False)
+        hdr, data = _table_after(stg, lambda s: False)
+        # 轮次化表头首列是「轮次」；旧表四列零改动。按表头判而非按数据行列数——
+        # evidence 里含 `|` 会把四列行撑成五列，按列数判会把维度读成轮次。
+        ladder = any("轮次" in x for x in hdr[:1])
         for c in data:
-            if len(c) >= 4:
+            if ladder and len(c) >= 5:
+                strongest.append({"round": c[0], "dim": c[1], "scope": c[2],
+                                  "state": c[3], "evidence": c[4]})
+            elif len(c) >= 4:
                 strongest.append({"dim": c[0], "scope": c[1],
                                   "state": c[2], "evidence": c[3]})
 
@@ -1007,8 +1013,15 @@ def run(d):
                 # 第 4 个括号注 `[最强模式]` = 模式声明（S39 的判据开关）。
                 # 它是**段头的一部分**，不是 section_note 的补充——两者语义不同，
                 # 合并会让「模式」随 note 改写而静默失效。
-                if len(brackets) > 3 and brackets[3].strip() == "最强模式":
-                    merged[L.STRONG_MODE_KEY] = L.STRONG_MODE_VALUE
+                if len(brackets) > 3:
+                    _mode = brackets[3].strip()
+                    _m = re.match(r"^最强模式(?::R?(\d+))?$", _mode, re.I)
+                    if _m:
+                        merged[L.STRONG_MODE_KEY] = L.STRONG_MODE_VALUE
+                        # `[最强模式:R8]` 的 R8 是**目标轮次**（时间预算的兑现承诺），
+                        # 与逐行的实际轮次不同——分母来自声明，分子来自落盘。
+                        if _m.group(1):
+                            merged["strongest_target_rounds"] = int(_m.group(1))
                 break
         out_assets.append(merged)
     title = ""

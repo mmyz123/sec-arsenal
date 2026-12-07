@@ -225,7 +225,40 @@ TPL_FINDINGS = """# Finding 快照（跨轮不丢 · 每轮收尾追加）
 """
 
 
-def gen(d, hosts, mobile=False, strongest=False):
+_DIM_ROWS = ("| 多视角独立假设 |", "| 全量端点台账 |", "| 模式扩散 |", "| 多轮对抗证伪 |")
+
+
+def _ladder_rows(seg, rounds):
+    """把最强模式四列表展开成 `rounds` 轮五列表。
+
+    每轮的落点提示保持 not_tested——未实测就填 done 是门禁要抓的形式主义，
+    脚手架不能替用户预支结论。轮间「须有新实体」由 S39 判。
+    """
+    seg = seg.replace("| 维度 | 覆盖对象 | 状态 | 证据/落点 |\n| --- | --- | --- | --- |",
+                      "| 轮次 | 维度 | 覆盖对象 | 状态 | 证据/落点 |\n"
+                      "| --- | --- | --- | --- | --- |", 1)
+    lines = seg.split("\n")
+    dim_lines = [ln for ln in lines if ln.startswith(_DIM_ROWS)]
+    out, emitted = [], False
+    for ln in lines:
+        if ln.startswith(_DIM_ROWS):
+            if not emitted:
+                # 按轮分组输出（R1 四维 → R2 四维），而不是按维度铺轮次——
+                # 后者虽然判据照样能分组，但人读台账时看不出「这一轮做了什么」。
+                for r in range(1, rounds + 1):
+                    out.extend(f"| R{r} {d}" for d in dim_lines)
+                emitted = True
+            continue
+        out.append(ln)
+    seg = "\n".join(out)
+    seg = seg.replace("「为过门禁而填」的形态。`partial`/`not_tested` 须写阻在哪；标 `[x]` 时不得留 `not_tested`（机检 S39）。",
+                      "「为过门禁而填」的形态。多轮时每轮须相对前轮带出**新实体**（新推翻/新扩散/新假设），"
+                      "复写同一批证据不算一轮（机检 S39）。`partial`/`not_tested` 须写阻在哪；"
+                      "标 `[x]` 时不得留 `not_tested`。")
+    return seg
+
+
+def gen(d, hosts, mobile=False, strongest=False, rounds=0):
     d = Path(d)
     d.mkdir(parents=True, exist_ok=True)
 
@@ -269,7 +302,11 @@ def gen(d, hosts, mobile=False, strongest=False):
         if strongest:
             # 段头标记与最强模式段必须同时出现：S39 只在 `mode=strongest` 时判，
             # 而模式字段是从段头 `[最强模式]` 读回来的（导入侧同源）。
-            seg = seg.replace(" [判定依据待填]\n", " [判定依据待填] [最强模式]\n", 1)
+            # `[最强模式:R8]` 的 R8 是目标轮次＝时间预算的兑现承诺。
+            tag = f" [最强模式:R{rounds}]" if rounds > 0 else " [最强模式]"
+            seg = seg.replace(" [判定依据待填]\n", " [判定依据待填]" + tag + "\n", 1)
+            if rounds > 1:
+                seg = _ladder_rows(seg, rounds)
         else:
             # 未开最强模式：删掉模板里的该段，避免常规台账多一张空表被误判
             head = "\n### 最强模式全量覆盖"
@@ -293,10 +330,28 @@ def gen(d, hosts, mobile=False, strongest=False):
 
 
 def main():
+    argv = sys.argv[1:]
     flags = ("--mobile", "--strongest")
-    args = [a for a in sys.argv[1:] if a not in flags]
-    mobile = "--mobile" in sys.argv[1:]
-    strongest = "--strongest" in sys.argv[1:]
+    args, rounds = [], 0
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in flags:
+            i += 1
+            continue
+        if a.startswith("--rounds=") or a == "--rounds":
+            raw = a.split("=", 1)[1] if "=" in a else (argv[i + 1] if i + 1 < len(argv) else "0")
+            try:
+                rounds = max(0, int(raw))
+            except ValueError:
+                print(f"[!] --rounds 须为整数，收到 {raw}")
+                sys.exit(2)
+            i += 2 if a == "--rounds" else 1
+            continue
+        args.append(a)
+        i += 1
+    mobile = "--mobile" in argv
+    strongest = "--strongest" in argv or rounds > 0
     if len(args) < 2:
         print(__doc__)
         sys.exit(2)
@@ -305,7 +360,7 @@ def main():
     if not hosts:
         print("[!] 至少提供一个 host 参数（安卓流传包名）")
         sys.exit(2)
-    gen(d, hosts, mobile=mobile, strongest=strongest)
+    gen(d, hosts, mobile=mobile, strongest=strongest, rounds=rounds)
 
 
 if __name__ == "__main__":

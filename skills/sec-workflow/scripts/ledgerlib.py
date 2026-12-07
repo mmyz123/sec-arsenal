@@ -2138,7 +2138,24 @@ SECTION_TABLE = {
 # 常规台账不该被强加一张空表（那会让每个资产都多一条无内容的段）。
 STRONG_SECTION_KEY = "strg"
 STRONG_SECTION_TITLE = "最强模式全量覆盖（不计成本 · 四视角/全量端点/模式扩散/多轮证伪）"
+# 表头随是否分轮而变：旧台账四列零改动；声明轮次后多一列「轮次」置首。
 STRONG_TABLE = ("| 维度 | 覆盖对象 | 状态 | 证据/落点 |", "| --- | --- | --- | --- |")
+STRONG_ROUND_TABLE = ("| 轮次 | 维度 | 覆盖对象 | 状态 | 证据/落点 |",
+                      "| --- | --- | --- | --- | --- |")
+STRONG_ROUND_RE = re.compile(r"^R?(\d+)$", re.I)
+
+
+def strong_round(e):
+    """行 → 轮次序号（1-based）；空/`R1`/`1` 都归第 1 轮，兼容旧台账。"""
+    m = STRONG_ROUND_RE.match(str((e or {}).get("round") or "").strip())
+    return int(m.group(1)) if m else 1
+
+
+def strong_table(rows):
+    """有任一行显式声明轮次 → 五列表头，否则四列（旧台账渲染保真）。"""
+    if any(str((e or {}).get("round") or "").strip() for e in rows or []):
+        return STRONG_ROUND_TABLE
+    return STRONG_TABLE
 # 最强模式的四个强制维度。**不是可选项**：声明 strongest 后四维缺一即 FAIL——
 # 「不计成本」若只体现在某一维堆量，效果与常规模式无差（见 §8 的收益排序）。
 STRONG_DIMENSIONS = (
@@ -4460,75 +4477,123 @@ def _validate_asset(a, scope, seen_host, A, ledger=None):
     # 四维是**收益排序**（见 §8）：换维度 > 同维堆量。缺任一维时「最强」名不副实。
     if is_strongest(a):
         _strong_rows = a.get("strongest") or []
-        _seen_dim = {}
+        _by_round = {}
         for e in _strong_rows:
-            _dim = str(e.get("dim") or "").strip()
-            _st = str(e.get("state") or "").strip().lower()
-            if _dim in _seen_dim:
-                A("WARN", "S39", f"{tag}: 最强模式维度 `{_dim}` 重复出现——每维只应有一行"
-                                 f"（多行会让「哪行是结论」不可判）")
-                continue
-            _seen_dim[_dim] = e
-            if _dim not in STRONG_DIM_KEYS:
-                A("WARN", "S39", f"{tag}: 最强模式维度 `{_dim}` 不在四维枚举"
-                                 f"（{'、'.join(STRONG_DIM_KEYS)}）——自造维度无法与"
-                                 f"「换维优于堆量」的收益排序对齐")
-                continue
-            if _st not in STRONG_DIM_STATES:
-                A("FAIL" if status == "[x]" else "WARN", "S39",
-                  f"{tag}: 最强模式 `{_dim}` 状态 `{_st or '空'}` 非规范"
-                  f"（须 ∈ {'/'.join(STRONG_DIM_STATES)}）——未测与已做必须可区分")
-                continue
-            if _st == "done":
-                _blob = " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))
-                if not strong_has_anchor(_blob):
-                    A("FAIL" if status == "[x]" else "WARN", "S39",
-                      f"{tag}: 最强模式 `{_dim}` 标 done 但无可复核落点"
-                      f"（`{str(e.get('evidence') or '空').strip()[:40]}`）——"
-                      f"「做了」与「没做」在台账上必须可分辨，须给 `req#N`/严格指纹/"
-                      f"假设编号/finding 号任一（同 S27/S28 的可重放概念）")
-                else:
-                    # 形态合规只是第一层。第二层：落点必须指向**该维度真正产出的那类
-                    # 实体**，且那些实体在台账里真实存在。否则同一个 req# 能同时充当
-                    # 四维的证明，门禁退化成一次填表（`_strong_dim_check` 的 docstring
-                    # 给了四维各自的产出物对照表）。
-                    _ok, _why = _strong_dim_check(ledger, a, _dim, _blob)
-                    if not _ok:
-                        A("FAIL" if status == "[x]" else "WARN", "S39",
-                          f"{tag}: 最强模式 `{_dim}` 的落点与这一维的产出物不符——{_why}")
-            if _st in ("partial", "not_tested") and not str(e.get("evidence") or "").strip():
-                A("WARN", "S39", f"{tag}: 最强模式 `{_dim}` 标 {_st} 但未写阻在哪——"
-                                 f"partial 须写剩下哪面没做，not_tested 须写为什么不适用")
-        # 跨维度共用同一落点：四维产出物不同，落点理应不同。同一编号被 ≥3 维共用
-        # 说明落点是为过门禁填的，不是真分四步做的。
-        for _tok, _dims in strong_dim_anchor_conflicts(_strong_rows):
-            A("WARN", "S39", f"{tag}: 最强模式 {len(_dims)} 个维度共用落点 `{_tok}`"
-                             f"（{'、'.join(_dims)}）——四维产出物不同，共用同一锚点通常是"
-                             f"「为过门禁而填」，不是真按四步执行")
-        _missing = [d for d in STRONG_DIM_KEYS if d not in _seen_dim]
-        if _missing:
+            _by_round.setdefault(strong_round(e), []).append(e)
+        _rounds = sorted(_by_round)
+        # 轮次是时间投入的显式载体：R1 是基线，R2 起每轮须带新产出。
+        # 编号必须从 1 连续——跳号说明「跑了 8 轮」只是声明，中间几轮没落盘。
+        if _rounds and _rounds != list(range(1, _rounds[-1] + 1)):
             A("FAIL" if status == "[x]" else "WARN", "S39",
-              f"{tag}: 声明最强模式但 {len(_missing)}/4 个维度未落盘"
-              f"（{'、'.join(_missing)}）——四维是「不计成本」的兑现清单，"
-              f"缺维即名不副实；确实不适用须显式 not_tested + 理由")
-        elif all(str(_seen_dim[d].get("state") or "").strip().lower() == "done"
-                 for d in STRONG_DIM_KEYS):
-            A("PASS", "S39", f"{tag}: 最强模式四维均已落盘且带可复核落点")
-        else:
-            _nt = [d for d in STRONG_DIM_KEYS
-                   if str(_seen_dim[d].get("state") or "").strip().lower() != "done"]
-            A("PASS", "S39", f"{tag}: 最强模式四维已落盘（{len(_nt)} 维非 done 已归因）")
-        # 最强模式与「测透」的关系：四维有 not_tested 时不得标 [x]——
-        # 「不计成本」模式下没做的维度只能是「不适用」，不适用要写理由，
-        # 而写了理由也不该与「已测透」同档（否则最强模式反而不如常规模式诚实）。
-        _hard_nt = [d for d in STRONG_DIM_KEYS
-                    if str((_seen_dim.get(d) or {}).get("state") or "").strip().lower()
-                    == "not_tested"]
-        if _hard_nt and status == "[x]":
-            A("FAIL", "S39", f"{tag}: 标 [x] 但最强模式 {len(_hard_nt)} 维为 not_tested"
-                             f"（{'、'.join(_hard_nt)}）——未做的维度与「已测透」互斥；"
-                             f"要么补做，要么该资产最高只能 [~]")
+              f"{tag}: 最强模式轮次不连续（{'、'.join('R%d' % r for r in _rounds)}）——"
+              f"从 R1 起逐轮落盘，跳号等于用声明冒充投入")
+        _target = 0
+        try:
+            _target = int(a.get("strongest_target_rounds") or 0)
+        except (TypeError, ValueError):
+            _target = 0
+        if _target > 0 and _rounds and _rounds[-1] < _target:
+            A("FAIL" if status == "[x]" else "WARN", "S39",
+              f"{tag}: 声明目标 {_target} 轮但只落盘 {len(_rounds)} 轮"
+              f"（最高 R{_rounds[-1]}）——时间预算兑现为轮次，"
+              f"未达标不得标 [x]；时间耗尽须写交接摘要而非补满轮次")
+        _all_seen_dims = []
+        for _r in _rounds:
+            _rows = _by_round[_r]
+            _tag = f"{tag} R{_r}"
+            _seen_dim = {}
+            for e in _rows:
+                _dim = str(e.get("dim") or "").strip()
+                _st = str(e.get("state") or "").strip().lower()
+                if _dim in _seen_dim:
+                    A("WARN", "S39", f"{_tag}: 最强模式维度 `{_dim}` 在本轮重复出现"
+                                     f"——每轮每维只应有一行（多行会让「哪行是结论」不可判）")
+                    continue
+                _seen_dim[_dim] = e
+                if _dim not in STRONG_DIM_KEYS:
+                    A("WARN", "S39", f"{_tag}: 最强模式维度 `{_dim}` 不在四维枚举"
+                                     f"（{'、'.join(STRONG_DIM_KEYS)}）——自造维度无法与"
+                                     f"「换维优于堆量」的收益排序对齐")
+                    continue
+                if _st not in STRONG_DIM_STATES:
+                    A("FAIL" if status == "[x]" else "WARN", "S39",
+                      f"{_tag}: 最强模式 `{_dim}` 状态 `{_st or '空'}` 非规范"
+                      f"（须 ∈ {'/'.join(STRONG_DIM_STATES)}）——未测与已做必须可区分")
+                    continue
+                if _st == "done":
+                    _blob = " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))
+                    if not strong_has_anchor(_blob):
+                        A("FAIL" if status == "[x]" else "WARN", "S39",
+                          f"{_tag}: 最强模式 `{_dim}` 标 done 但无可复核落点"
+                          f"（`{str(e.get('evidence') or '空').strip()[:40]}`）——"
+                          f"「做了」与「没做」在台账上必须可分辨，须给 `req#N`/严格指纹/"
+                          f"假设编号/finding 号任一（同 S27/S28 的可重放概念）")
+                    else:
+                        # 形态合规只是第一层。第二层：落点必须指向**该维度真正产出的那类
+                        # 实体**，且那些实体在台账里真实存在。否则同一个 req# 能同时充当
+                        # 四维的证明，门禁退化成一次填表（`_strong_dim_check` 的 docstring
+                        # 给了四维各自的产出物对照表）。
+                        _ok, _why = _strong_dim_check(ledger, a, _dim, _blob)
+                        if not _ok:
+                            A("FAIL" if status == "[x]" else "WARN", "S39",
+                              f"{_tag}: 最强模式 `{_dim}` 的落点与这一维的产出物不符——{_why}")
+                if _st in ("partial", "not_tested") and not str(e.get("evidence") or "").strip():
+                    A("WARN", "S39", f"{_tag}: 最强模式 `{_dim}` 标 {_st} 但未写阻在哪——"
+                                     f"partial 须写剩下哪面没做，not_tested 须写为什么不适用")
+            # 跨维度共用同一落点：四维产出物不同，落点理应不同。同一编号被 ≥3 维共用
+            # 说明落点是为过门禁填的，不是真分四步做的。**按轮判**——跨轮复用同一锚点
+            # 由下面的轮间增量判据处理，两者语义不同（前者是「四维没分开」，后者是「轮次没推进」）。
+            for _tok, _dims in strong_dim_anchor_conflicts(_rows):
+                A("WARN", "S39", f"{_tag}: 最强模式 {len(_dims)} 个维度共用落点 `{_tok}`"
+                                 f"（{'、'.join(_dims)}）——四维产出物不同，共用同一锚点通常是"
+                                 f"「为过门禁而填」，不是真按四步执行")
+            _missing = [d for d in STRONG_DIM_KEYS if d not in _seen_dim]
+            if _missing:
+                A("FAIL" if status == "[x]" else "WARN", "S39",
+                  f"{_tag}: 声明最强模式但 {len(_missing)}/4 个维度未落盘"
+                  f"（{'、'.join(_missing)}）——四维是「不计成本」的兑现清单，"
+                  f"缺维即名不副实；确实不适用须显式 not_tested + 理由")
+            elif all(str(_seen_dim[d].get("state") or "").strip().lower() == "done"
+                     for d in STRONG_DIM_KEYS):
+                A("PASS", "S39", f"{_tag}: 最强模式四维均已落盘且带可复核落点")
+            else:
+                _nt = [d for d in STRONG_DIM_KEYS
+                       if str(_seen_dim[d].get("state") or "").strip().lower() != "done"]
+                A("PASS", "S39", f"{_tag}: 最强模式四维已落盘（{len(_nt)} 维非 done 已归因）")
+            # 最强模式与「测透」的关系：四维有 not_tested 时不得标 [x]——
+            # 「不计成本」模式下没做的维度只能是「不适用」，不适用要写理由，
+            # 而写了理由也不该与「已测透」同档（否则最强模式反而不如常规模式诚实）。
+            _hard_nt = [d for d in STRONG_DIM_KEYS
+                        if str((_seen_dim.get(d) or {}).get("state") or "").strip().lower()
+                        == "not_tested"]
+            if _hard_nt and status == "[x]":
+                A("FAIL", "S39", f"{_tag}: 标 [x] 但最强模式 {len(_hard_nt)} 维为 not_tested"
+                                 f"（{'、'.join(_hard_nt)}）——未做的维度与「已测透」互斥；"
+                                 f"要么补做，要么该资产最高只能 [~]")
+            _all_seen_dims.append((_r, set(_seen_dim)))
 
+        # ---- 轮间增量：时间换效果的兑现判据 ----
+        # 单轮时完全不判（旧台账零成本）。多轮时每轮必须相对**此前所有轮**带出新实体，
+        # 否则「跑了 8 轮」只是把 R1 复写 8 遍——与「同一端点测五十遍」同形，收益为零。
+        if len(_rounds) >= 2:
+            _tokens_by_round = {}
+            for _r in _rounds:
+                _toks = set()
+                for e in _by_round[_r]:
+                    _blob = " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))
+                    _toks |= set(re.findall(r"req#\d+|F-\d+|[A-Za-z]-\d+|[a-f0-9]{8,}", _blob))
+                _tokens_by_round[_r] = _toks
+            for _r in _rounds[1:]:
+                _prior = set().union(*(_tokens_by_round[x] for x in _rounds if x < _r))
+                _new = _tokens_by_round[_r] - _prior
+                if not _new:
+                    A("FAIL" if status == "[x]" else "WARN", "S39",
+                      f"{tag} R{_r}: 本轮落点的可指实体与前序轮完全相同"
+                      f"（{'、'.join(sorted(_tokens_by_round[_r]))[:60] or '空'}）——"
+                      f"复写同一批证据不算一轮，时间换效果要求每轮带出新推翻/新扩散/新假设")
+                else:
+                    A("PASS", "S39", f"{tag} R{_r}: 相对前轮新增 {len(_new)} 个可指实体"
+                                     f"（{'、'.join(sorted(_new))[:60]}）")
 
 def _check_hyp_closure(hyps, tag, hard, ledger, A, seen_ids=None):
     """S19 假设侧四条不变量的共用实现（资产级与簇级同判据 · 第 ⑤ 条抽公用）。
@@ -4910,6 +4975,15 @@ def _sections(a):
     return out
 
 
+def _strong_header_tag(a):
+    """段头模式标记：无目标轮次输出 `[最强模式]`，有则 `[最强模式:R8]`。"""
+    try:
+        target = int(a.get("strongest_target_rounds") or 0)
+    except (TypeError, ValueError):
+        target = 0
+    return f" [最强模式:R{target}]" if target > 0 else " [最强模式]"
+
+
 def is_strongest(a):
     """该资产是否声明了最强模式（`mode: strongest`）。"""
     return str((a or {}).get(STRONG_MODE_KEY) or "").strip().lower() == STRONG_MODE_VALUE
@@ -4932,9 +5006,12 @@ def _section_rows(a, key):
                          e.get("evidence", "")])
                 for e in a.get("systemic") or []]
     if key == STRONG_SECTION_KEY:
+        rows = a.get("strongest") or []
+        if any(str((e or {}).get("round") or "").strip() for e in rows):
+            return [_md_row([e.get("round", ""), e.get("dim", ""), e.get("scope", ""),
+                             e.get("state", ""), e.get("evidence", "")]) for e in rows]
         return [_md_row([e.get("dim", ""), e.get("scope", ""), e.get("state", ""),
-                         e.get("evidence", "")])
-                for e in a.get("strongest") or []]
+                         e.get("evidence", "")]) for e in rows]
     return []
 
 
@@ -4963,7 +5040,7 @@ def render_coverage(ledger):
         roles = a.get("roles") or DEFAULT_ROLES
         parts += [f"### {a.get('host','')} 授权矩阵 [{a.get('type','web')}] "
                   f"[{a.get('tier','')}] [{a.get('section_note') or ''}]"
-                  + (" [最强模式]" if is_strongest(a) else ""), ""]
+                  + (_strong_header_tag(a) if is_strongest(a) else ""), ""]
         for ln in (a.get("pre_matrix") or []):
             parts.append(ln)
         if a.get("pre_matrix"):
@@ -5002,9 +5079,10 @@ def render_coverage(ledger):
                 parts.append("")
                 continue
             header, ssep = SECTION_TABLE.get(key, ("", ""))
+            _rows = _section_rows(a, key)
             if key == STRONG_SECTION_KEY:
-                header, ssep = STRONG_TABLE
-            _sub_block(parts, title, sec_raw.get(key), header, ssep, _section_rows(a, key))
+                header, ssep = strong_table(a.get("strongest") or [])
+            _sub_block(parts, title, sec_raw.get(key), header, ssep, _rows)
     # 共享面簇（第 ③ 条重构）：跨资产共享面是**清单级**实体（不属于任一资产段），
     # 故渲染为 H2 段（**不是** `### `——E0 把 `### ` 当资产/子段标题，H2 才是"非分隔符"的普通段）。
     clusters = ledger.get("clusters") or []

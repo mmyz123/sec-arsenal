@@ -1889,6 +1889,46 @@ _s39_case("S39-14 三维系共用同一落点 → WARN（为过门禁而填，�
               for i, d in enumerate(L.STRONG_DIM_KEYS)]),
           {("S39", "WARN")})
 
+# ---- S39 轮次递进：时间投入兑现为「每轮新产出」 ----
+def _ladder_lg(round_spec, target=0):
+    """`round_spec` = [(轮次标签, {维度: 落点})]，未给的维度用基线合法落点。"""
+    lg = _strong_lg()
+    a = lg["assets"][0]
+    rows = []
+    for r, ev in round_spec:
+        for d in L.STRONG_DIM_KEYS:
+            rows.append({"round": r, "dim": d, "scope": "-", "state": "done",
+                         "evidence": ev.get(d, _STRONG_EVIDENCE[d])})
+    a["strongest"] = rows
+    if target:
+        a["strongest_target_rounds"] = target
+    return lg
+
+
+_R2_NEW = {"全量端点台账": "req#40 reqhash:fedcba987654"}
+
+_s39_case("S39-15 两轮四维齐全且 R2 带新落点 → 无 FAIL",
+          _ladder_lg([("R1", {}), ("R2", _R2_NEW)]), set(), {("S39", "FAIL")})
+
+_s39_case("S39-16 轮次跳号 R1→R3 → FAIL（声明投入与落盘不符）",
+          _ladder_lg([("R1", {}), ("R3", _R2_NEW)]), {("S39", "FAIL")})
+
+_s39_case("S39-17 R2 复用 R1 全部落点 → FAIL（复写证据不算一轮）",
+          _ladder_lg([("R1", {}), ("R2", {})]), {("S39", "FAIL")})
+
+_s39_case("S39-18 声明目标 8 轮只落 2 轮 → FAIL（时间预算未兑现）",
+          _ladder_lg([("R1", {}), ("R2", _R2_NEW)], target=8), {("S39", "FAIL")})
+
+_s39_case("S39-19 单轮不触发轮间判据（旧台账零成本）",
+          _ladder_lg([("R1", {})]), set(), {("S39", "FAIL")})
+
+_dup_lg = _ladder_lg([("R1", {}), ("R2", _R2_NEW)])
+_dup_lg["assets"][0]["strongest"].append(
+    {"round": "R2", "dim": L.STRONG_DIM_KEYS[0], "scope": "-", "state": "done",
+     "evidence": _STRONG_EVIDENCE[L.STRONG_DIM_KEYS[0]]})
+_s39_case("S39-20 同一轮内维度重复 → WARN（每轮每维只一行）",
+          _dup_lg, {("S39", "WARN")})
+
 for label, ok in s39_checks:
     print(("%s  | %s" % ("PASS" if ok else "MISS", label)))
     if not ok:
