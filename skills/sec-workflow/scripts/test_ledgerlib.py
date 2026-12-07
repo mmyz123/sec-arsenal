@@ -1894,6 +1894,69 @@ for label, ok in s39_checks:
     if not ok:
         fails.append(label)
 
+
+# ---- S40 类级归因门禁（探索性命中的类级上界）----
+s40_checks = []
+
+
+def _s40_case(label, lg, want_pos, want_neg=()):
+    got = {(x["code"], x["level"]) for x in L.validate(lg)}
+    ok = set(want_pos) <= got and not (set(want_neg) & got)
+    s40_checks.append((label, ok))
+    if not ok:
+        s40_checks.append((f"   >> 期望 {sorted(want_pos)} 禁 {sorted(want_neg)}，"
+                           f"实际 S40={sorted(c for c in got if c[0] == 'S40')}", False))
+
+
+def _s40_lg(kinds, hyps=None, mode=None):
+    """`kinds` 是 (kind, hypotheses) 列表；缺省保留 BASE 的 H-01 假设表。"""
+    lg = copy.deepcopy(BASE)
+    a = lg["assets"][0]
+    if hyps is not None:
+        a["hypotheses"] = hyps
+    if mode:
+        a["mode"] = mode
+    lg["findings"] = [
+        _fnd(id=f"F-{i:03d}", kind=k, hypotheses=h,
+             endpoint=f"/api/p{i}", fingerprint=f"curl -s /api/p{i} → 200 sha256:abcdef123456")
+        for i, (k, h) in enumerate(kinds, 1)]
+    return lg
+
+
+_S40_NEG = {("S40", "WARN"), ("S40", "FAIL")}
+
+_s40_case("S40-1 整类 2 条全写 `—` → WARN（枚举扫出后补账）",
+          _s40_lg([("爆破", "—"), ("爆破", "—")]), {("S40", "WARN")})
+
+_s40_case("S40-2 最强模式整类未归因 → FAIL（承诺全量假设覆盖）",
+          _s40_lg([("爆破", "—"), ("爆破", "表外")], mode="strongest"),
+          {("S40", "FAIL")})
+
+_s40_case("S40-3 同类 2 条有 1 条归因 → 不报（该类有人猜过）",
+          _s40_lg([("爆破", "H-01"), ("爆破", "—")]), set(), _S40_NEG)
+
+_s40_case("S40-4 单条未归因 → 不报（探索性命中合法）",
+          _s40_lg([("爆破", "—")]), set(), _S40_NEG)
+
+_s40_case("S40-5 分散在 5 类各 1 条 → WARN 配比（类级不报但整体假设失效）",
+          _s40_lg([(k, "—") for k in ("爆破", "csrf", "ssrf", "文件上传", "命令注入")]),
+          {("S40", "WARN")})
+
+_s40_case("S40-6 无假设表 → 不判（S19 已提示，不重复噪声）",
+          _s40_lg([("爆破", "—"), ("爆破", "—")], hyps=[]), set(), _S40_NEG)
+
+_s40_case("S40-7 中文别名与英文同类归一（`SQL 注入`/`sqli` 合并计数）",
+          _s40_lg([("SQL 注入", "—"), ("sqli", "表外")]), {("S40", "WARN")})
+
+_s40_case("S40-8 四种未归因形态（—/表外/空/非规范 id）都计入",
+          _s40_lg([("爆破", "—"), ("爆破", "表外"), ("爆破", ""), ("爆破", "L-XX")]),
+          {("S40", "WARN")})
+
+for label, ok in s40_checks:
+    print(("%s  | %s" % ("PASS" if ok else "MISS", label)))
+    if not ok:
+        fails.append(label)
+
 # ---- S21 种子包「该有而没写」门禁 + 簇级假设（第 ③/⑤/⑧ 条：假设生产从空白页→审阅）----
 print("=" * 78)
 
@@ -2248,7 +2311,7 @@ finally:
 
 print("=" * 78)
 total = (len(CASES) + len(checks) + len(s15_checks) + len(enum_checks)
-         + len(s37_checks) + len(s20_checks) + len(s39_checks))
+         + len(s37_checks) + len(s20_checks) + len(s39_checks) + len(s40_checks))
 print("结果：%d/%d 命中" % (total - len(fails), total))
 if fails:
     print("失败用例：", fails)

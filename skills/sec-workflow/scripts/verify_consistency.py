@@ -1073,10 +1073,10 @@ def check_test_counts(rep):
     #     **新增断言桶必须同时登记到这里**，否则 C13 会按旧口径少算——
     #     文档声明数与实跑数于是各说一个数，而「实跑数」还更大，漂移会被误读成
     #     「文档写多了」（方向反了：真问题是守卫漏了新桶）。
-    _ACC_BUCKETS = ("checks", "s20_checks", "s39_checks")
+    _ACC_BUCKETS = ("checks", "s20_checks", "s39_checks", "s40_checks")
     _HELPER_BUCKETS = {"s15_checks": "_s15_case", "enum_checks": "_enum_unit",
                        "s37_checks": "_s37_case", "s20_checks": "_s20_case",
-                       "s39_checks": "_s39_case"}
+                       "s39_checks": "_s39_case", "s40_checks": "_s40_case"}
 
     def _ledgerlib_count(tree):
         """`case(...)` 调用数 + 断言桶元素数（按各桶的真实构造方式计）。

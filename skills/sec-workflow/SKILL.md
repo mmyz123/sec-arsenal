@@ -67,10 +67,10 @@ date: "2026-10-14T00:00:00.000Z"
 | `scripts/test_render_view.py` | 折叠回归测试 19 项 | **改 `render_view.py` 折叠逻辑后必跑**（折叠＝丢信息，丢错的表现是「视图看起来干净」） |
 | `scripts/redaction.py` | 客户资产脱敏唯一实现（`classify_host` 五档 + `%2F` 尾巴处理） | 新增客户根域后核口径；C22 报警时 |
 | `references/redaction_policy.json` | 脱敏策略（根域清单须从台账授权范围反推） | 新增客户根域时；C22 报警时 |
-| `scripts/ledgerlib.py` | 原语单一真相源 + `ledger.json` 模型 / S1–S39 校验 / 渲染（含 `family_clusters`/`probe_url_pairs` 族扫原语与假设表 `asset` 方言列映射） | 结构化台账校验与渲染 |
+| `scripts/ledgerlib.py` | 原语单一真相源 + `ledger.json` 模型 / S1–S40 校验 / 渲染（含 `family_clusters`/`probe_url_pairs` 族扫原语与假设表 `asset` 方言列映射） | 结构化台账校验与渲染 |
 | `scripts/import_ledger.py` | Markdown → `ledger.json` 迁移器（唯一允许用正则猜语义处） | 把历史台账迁到结构化真相源 |
 | `scripts/draft_hyps.py` | 假设草稿生成器（与 S21 同源路由；永不静默覆盖手写预判） | 开新资产 / 从空白页写假设前，先生成草稿再 import → verify |
-| `scripts/test_ledgerlib.py` | **结构化台账注入测试**（235 项：S1–S39 不变量正反例 + 假设结论态形态守卫 + CP5 落点 + 渲染往返保真） | 改 `ledgerlib.py` 后必跑 |
+| `scripts/test_ledgerlib.py` | **结构化台账注入测试**（243 项：S1–S40 不变量正反例 + 假设结论态形态守卫 + CP5 落点 + 渲染往返保真） | 改 `ledgerlib.py` 后必跑 |
 | `scripts/test_import_ledger.py` | 迁移器注入测试 26 项（含 asset 方言列映射 / 行级归属 / 错位显式报） | 改 `import_ledger.py` 后必跑 |
 | `scripts/test_hyp_metrics.py` | 效果度量家族注入测试 32 项 | 改 `hyp_hitrate.py` / `harvest_cp5.py` / `range_pikachu.json` / `ledgerlib.py` 的 CP5 落点原语后必跑 |
 | `scripts/verify_parity.py` | E ⊆ S 对等证明（PARITY_MAP 键须等于源码实报 E 编号；`--selftest`） | 决定 E 段退役前后各跑一次；新增 E 检查后必跑 |
@@ -647,11 +647,11 @@ date: "2026-10-14T00:00:00.000Z"
 > ```
 > python scripts/verify_ledger.py {sec_todo}
 > ```
-> **判据全表分两处（按段归属）**：E 段 E0–E26+E3b 共 28 项的逐项语义在 `references/gate_registry.md`；S1–S39 / CR0–CR6 的逐项契约在 `references/ledger_schema.json` 的 `s_checks` / `cr_checks`（`gate_registry.md` 只给段级总览）。本节只留**跑法与三条红线**——同一份判据不在两处各维护一遍（同源纪律）。
+> **判据全表分两处（按段归属）**：E 段 E0–E26+E3b 共 28 项的逐项语义在 `references/gate_registry.md`；S1–S40 / CR0–CR6 的逐项契约在 `references/ledger_schema.json` 的 `s_checks` / `cr_checks`（`gate_registry.md` 只给段级总览）。本节只留**跑法与三条红线**——同一份判据不在两处各维护一遍（同源纪律）。
 >
 > **编号口径**：E 编号是 `gate_registry.md` 的判据主键（文档里引用它没关系）；但**结构化台账在场时 E 段判定收起、输出只给 S 编号**，所以「照着文档自检」时应拿 S 编号去输出里找对应行——E↔S 对应以 `verify_parity.PARITY_MAP` 为唯一真相源（`gate_registry.md` 段级总览同步）。
 >
-> 跑法：`python scripts/verify_ledger.py {sec_todo}`。无 `ledger.json` 走 **E 段（Markdown 兼容路径）**；有则额外跑 **S 段 S1–S39 不变量**（结构化路径）；复测轮加 `--auto-prev` 开**跨轮段 CR1–CR6**（也可 `python scripts/cross_round.py <dir>`）——不开时 CR0 会明确回报「跨轮未判」，别把那条 PASS/WARN 读成「跨轮没问题」。退出码 1 = 有 FAIL，回补后才能标 `[x]`。
+> 跑法：`python scripts/verify_ledger.py {sec_todo}`。无 `ledger.json` 走 **E 段（Markdown 兼容路径）**；有则额外跑 **S 段 S1–S40 不变量**（结构化路径）；复测轮加 `--auto-prev` 开**跨轮段 CR1–CR6**（也可 `python scripts/cross_round.py <dir>`）——不开时 CR0 会明确回报「跨轮未判」，别把那条 PASS/WARN 读成「跨轮没问题」。退出码 1 = 有 FAIL，回补后才能标 `[x]`。
 >
 > 三条红线：① 已判定格（SAFE/VIOLATED）必须带**可重放指纹**（`req#` + `sha256|reqhash:<≥6hex>` 或 curl 块；裸 `req#N` 判 FAIL）② 未测四态不得写成 SAFE ③ **写面必须显式交代**（E3b：列写端点行，或矩阵内声明「无写面」并附指纹）。
 >
@@ -909,4 +909,5 @@ S39 分两层判。**只写一个能过形态的锚点是不够的**——四维
 - **机器校验（P1）**：标 `[x]` 前跑 `scripts/verify_ledger.py {sec_todo}`（假证据/状态逃逸/CP5 凑数自动拦截）；**改完本文件或模板库后跑 `scripts/verify_consistency.py`**（C1–C24：skill 名拼写/已禁用名活引用/子文件与文件引用存在性/声明数 vs 实际/四环一致性/§引用存在性/专家 prompt 引用核验/反馈闭环非空/reason 枚举一致（形态锚）/推荐枚举值可归类/机检清单自身守卫/测试计数一致/机检注册表一致/**工件数据一致**）。两者退出码 1 = 有 FAIL，必须回补。证据漂移复核另跑 `scripts/evidence_recheck.py {sec_todo} --evidence <导出>`（D1/D2/D3/D5，D2 双基准=命中 reqHash 或 respSha256 任一即通过；D5 只吃 `format:"json"` 导出，报「判据未执行」＝本轮没落 json）；报告↔台账闭环跑 `scripts/verify_report.py {sec_todo}`（R0–R6）。台账结论文件 `findings.md` 由 **E20** 守卫（指纹严格形态 / 引用 req# ⊆ coverage / VIOLATED↔finding 闭环）；类台账 playbook 名由 **E21** 校验（对照 `~/.workbuddy/skills` 目录名，防拼错/填错位）；清单「级别」列↔coverage 段头 [tier] 一致性由 **E22** 校验。**完成度门禁（E11/E14/E16/E17/E7/E15）按资产状态分级**：`[x]` FAIL、`[~]/[!]/[R]/[T]` WARN、`[ ]` 静默——认证后不可达资产恒为 `[~]`，只在 `[x]` 生效会让整类门禁零触发。
 - **效果度量（唯一的结果判据）**：`scripts/score_range.py {sec_todo}` 拿已知漏洞注入靶场（`references/range_pikachu.json`，**39 模块 / 15 类**）算**召回率/精确率/逐类覆盖/漏检清单**，并在台账有 `ledger.json` 时**并排给出假设维度**（真值表每类「有没有假设过」）。**改门禁或重构工作流前后各跑一次**：召回率没变 = 该改动只是工程优化，不得当"效果增强"宣称；变了才有数字为证。E 门禁守「账写对了吗」，本仪器量「该挖的挖到了吗」——门禁全绿不代表没漏检，两者缺一不可（详见 `references/known_vuln_range.md`）。
 - **假设命中率（覆盖率之外的第二个读数）**：`scripts/hyp_hitrate.py {sec_todo}` 读**假设命中率**（confirmed/已终结假设）、**未归因命中**（findings 的「关联假设」留空 → 「哪条假设该有而没写」的入口）、**类别覆盖**（`--range` 时真值表哪类连假设都没写过）。**覆盖率是下限不是效果判据**——对登录门控目标它是结构性上限（实测测透率仅 10–15%），`E15/S8` 恒报 WARN 却与效果无关；命中率才回答「测试有没有效」。**假设是一等实体**：结论态由 `status` 原文现场分类（**S19** 守卫——命中须有 finding 承接、`[x]` 不得留裸「未验证」；非命中结论的可信度由 **S27** 守卫——「已排除」须可重放锚点、`not_tested`/不可测须归因），`--merge-stats` 累积进 `references/roadmap_hitrate.json` 供路线图自我演进。
+- **类级归因门禁（S40 · 把读数变成判据）**：上一条的「未归因命中」此前只测量不定级——S19 逐条守归因，却把 `—`/`表外` 当完全合法出口，于是**一整类 finding 全写 `—` 也不报**。靶场实测两份台账召回率同为 100%（39/39），旧台账 17/36（47.2%）未归因、brute-force/csrf/file-inclusion/ssrf 四类整类无假设；补假设后降到 3/39，但 file-upload 仍整类未归因——**召回率与 S19 都区分不了这两种状态**。S40 按 `class_of_kind` 聚合后判两条：某类 **≥2 条 finding 且全部未归因 → WARN**（该类命中是枚举扫出后补账，漏检时无从归因到「哪条假设该有而没写」），所属资产声明 `mode=strongest` → **FAIL**（最强模式承诺全量假设覆盖）；未归因占比 **>50% 且 ≥5 条 → WARN**（类级各剩 1 条时兜底）。**单条未归因不报**——探索性命中合法，禁止它等于禁止合理发现路径；判的是「整类没人猜过」。真实目标没有真值表，假设覆盖是唯一能自证的归因入口。
 - **交付前对抗验收（D 类外部依赖，易在真实靶子失真）**：dev 用 `127.0.0.1:8777` 理想环境全绿 ≠ 真实 SRC 资产（有 WAF/限流/真实鉴权）同样成立。交付/复测前逐项过 `references/acceptance_checklist.md`：证据漂移复核 / WAF 静默丢包排查 / 限流退避复核 / 五态诚实分档 / 认证态实测合规 / headless 持久性验收 / dev 侧 #17 根因（进程树回收须用 schtasks）。

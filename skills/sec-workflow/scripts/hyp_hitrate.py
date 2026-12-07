@@ -57,25 +57,10 @@ DEFAULT_STATS = ROOT / "references" / "roadmap_hitrate.json"
 # （不是"可能会怎么写"的想象）。同一族写成两个键会让"哪类写得多却命中少"这个唯一
 # 有效读数失真——实测出现过 `越权读配置（假阳性风险）` / `信息泄露（源码级堆栈）`
 # 这类**括号备注**把同族拆成两键（括号已由 `norm_class` 剥离）。
-CLASS_ALIASES = {
-    "broken-access-control": {"越权", "idor", "bola", "brole", "权限绕过", "水平越权",
-                              "纵向越权", "越权bola", "越权删除", "越权改"},
-    "info-disclosure": {"信息泄露", "信息泄漏", "配置暴露", "源码泄露", "堆栈泄露",
-                        "未捕获异常信息泄露", "配置漂移信息泄露", "oauth配置暴露"},
-    "brute-force": {"爆破", "暴力破解", "口令爆破", "验证码", "风控", "业务风控绕过爆破"},
-    "open-redirect": {"开放重定向", "任意跳转", "重定向", "开放重定向票据外泄"},
-    "file-inclusion": {"文件包含", "lfi", "rfi"},
-    "dir-traversal": {"目录遍历", "路径遍历", "路径穿越目录列举"},
-    "path-traversal": {"任意文件下载", "路径遍历", "文件下载", "路径穿越目录列举"},
-    "code-injection": {"代码执行", "代码注入", "rce"},
-    "command-injection": {"命令注入", "命令执行", "rce"},
-    "deserialization": {"反序列化", "反序列化漏洞"},
-    "file-upload": {"文件上传", "上传"},
-    "ssrf": {"ssrf", "服务端请求伪造"},
-    "sqli": {"sql注入", "注入", "sqli", "sql"},
-    "xss": {"xss", "跨站脚本"},
-    "csrf": {"csrf", "跨站请求伪造"},
-}
+# 类别别名表与归一实现已下沉 `ledgerlib`（单一真相源：S40 类级归因门禁与读数器
+# 必须按同一组键聚合，否则门禁报的类和读数器出的类对不上）。保留模块级别名供调用方
+# 兼容引用，不再在此维护第二份。
+CLASS_ALIASES = L.CLASS_ALIASES
 
 # 括号注剥离：`越权读配置（假阳性风险）` / `信息泄露（源码级堆栈）` 里的括号是**备注**，
 # 不是类别名的一部分——不剥会把同一族拆成两个键。与 E21（两段式类台账首段既可能是
@@ -113,14 +98,8 @@ def _split_by_round(hyps):
 
 
 def class_of_kind(kind):
-    """假设 `kind` → 真值表类别（命中别名表则归一，否则原样规范化）。"""
-    n = norm_class(kind)
-    if not n:
-        return ""
-    for cls, aliases in CLASS_ALIASES.items():
-        if n == norm_class(cls) or n in {norm_class(a) for a in aliases}:
-            return cls
-    return n
+    """假设 `kind` → 真值表类别（委托 `ledgerlib.class_of_kind`）。"""
+    return L.class_of_kind(kind)
 
 
 def analyse(dir_path, range_path=None):

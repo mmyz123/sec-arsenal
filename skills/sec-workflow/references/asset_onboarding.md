@@ -23,7 +23,7 @@
 5. [ ] **环4 ledger_schema.json**：仅当引入新台账字段才改；否则不动（动 schema 须同步 `ledgerlib.py` 的解析/渲染与 `verify_ledger.py` 的 E 段；新增 S 不变量还须补 `s_checks` 条目——C14 会核对注册表与代码实际报出的 S 编号集合）。
 6. [ ] **资产模板（M1）**：若该类型要进入矩阵模板（对象/角色/不变量），在 `references/asset_templates/` 对应子文件里写不变量定义行 `I-xxx 描述 (CWE) → playbook`，再跑 `python scripts/render_routes.py --write` 重新渲染 `_index.md` 的路由总表——**总表不要手改**（C20 逐字比对渲染结果，手改即 FAIL）。新增的不变量 id 必须有一条真实 playbook 出口。
 7. [ ] **一致性自检**：跑 `python scripts/verify_consistency.py` —— C6 环1↔环2 / 环1↔环3 必须 PASS（FAIL 0），C14 机检注册表、C20 不变量路由、C21 标准映射须 PASS。
-8. [ ] **门禁回归**：若动了 `verify_ledger.py` 解析，跑 `python scripts/test_verify_ledger.py`（105 项必过）；若动了 `ledgerlib.py`，跑 `python scripts/test_ledgerlib.py`（235 项必过）。
+8. [ ] **门禁回归**：若动了 `verify_ledger.py` 解析，跑 `python scripts/test_verify_ledger.py`（105 项必过）；若动了 `ledgerlib.py`，跑 `python scripts/test_ledgerlib.py`（243 项必过）。
 
 ## 常见错误（踩过）
 

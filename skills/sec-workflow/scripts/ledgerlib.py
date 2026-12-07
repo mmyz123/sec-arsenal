@@ -619,6 +619,45 @@ def norm_kind(s):
     return re.sub(r"[\s/、,，·]+", "", t)
 
 
+# 漏洞类别名表（hyp_hitrate 与 S40 类级归因共用同一份——单一真相源）。
+# 「路径遍历」同时出现在 dir-traversal / path-traversal 是**有意的**：两族在靶场真值表里
+# 本就分开，不做族归并猜测；归到先登记的 dir-traversal，与 score_range 的读数一致。
+CLASS_ALIASES = {
+    "broken-access-control": {"越权", "idor", "bola", "brole", "权限绕过", "水平越权",
+                              "纵向越权", "越权bola", "越权删除", "越权改"},
+    "info-disclosure": {"信息泄露", "信息泄漏", "配置暴露", "源码泄露", "堆栈泄露",
+                        "未捕获异常信息泄露", "配置漂移信息泄露", "oauth配置暴露"},
+    "brute-force": {"爆破", "暴力破解", "口令爆破", "验证码", "风控", "业务风控绕过爆破"},
+    "open-redirect": {"开放重定向", "任意跳转", "重定向", "开放重定向票据外泄"},
+    "file-inclusion": {"文件包含", "lfi", "rfi"},
+    "dir-traversal": {"目录遍历", "路径遍历", "路径穿越目录列举"},
+    "path-traversal": {"任意文件下载", "路径遍历", "文件下载", "路径穿越目录列举"},
+    "code-injection": {"代码执行", "代码注入", "rce"},
+    "command-injection": {"命令注入", "命令执行", "rce"},
+    "deserialization": {"反序列化", "反序列化漏洞"},
+    "file-upload": {"文件上传", "上传"},
+    "ssrf": {"ssrf", "服务端请求伪造"},
+    "sqli": {"sql注入", "注入", "sqli", "sql"},
+    "xss": {"xss", "跨站脚本"},
+    "csrf": {"csrf", "跨站请求伪造"},
+}
+
+
+def class_of_kind(kind):
+    """形态名 → 真值表类别（别名表命中则归一，否则原样规范化；禁子串）。
+
+    下沉到本模块供 S40 与 `hyp_hitrate` 共用：门禁按类聚合同一组键，读数器按类出命中率，
+    两侧若各写一份别名表必然漂移（本项目老病）。
+    """
+    n = norm_kind(kind)
+    if not n:
+        return ""
+    for cls, aliases in CLASS_ALIASES.items():
+        if n == norm_kind(cls) or n in {norm_kind(a) for a in aliases}:
+            return cls
+    return n
+
+
 def kind_components(s):
     """kind 原文 → 归一组件列表（`路径穿越 / 目录列举` → `['路径穿越','目录列举']`）。
 
@@ -3319,6 +3358,48 @@ def _validate_cross(ledger, ctx, A):
                     A("WARN", "S19", f"finding {f.get('id')} 引用的假设 "
                                      f"{'/'.join(dangling)} 在本轮假设表里不存在——"
                                      f"假闭链（看着归因了，实际没有假设承载这条产出）")
+
+    # ---- S40 类级归因门禁（探索性命中的类级上界）----
+    # S19 逐条守「finding 有没有交代归因」，但把 `—`/`表外` 当完全合法出口——于是
+    # 一整类 finding 全写 `—` 也不报。靶场实测：pikachu39 召回率 100%（39/39），
+    # 36 条 finding 中 17 条未归因（47.2%），brute-force/csrf/file-inclusion/ssrf
+    # 四类**整类无假设**；补假设后的 pikachu_new 未归因降到 3/39（7.7%），
+    # 但 file-upload 仍整类未归因。两个台账召回率完全一样，S19 一条都不报。
+    # 探索性命中本身合法（playbook 枚举确实能扫到），故不禁止 `—`；但**整类**
+    # 都靠枚举、没有一条假设承载，漏检时就无从归因到「哪条假设该有而没写」。
+    # 无假设表时不判（S19 已有提示，避免重复噪声）。
+    if ledger.get("hyp_mode") != "prose" and hyps_all and fnds:
+        by_cls = {}
+        for f in fnds:
+            c = class_of_kind(f.get("kind"))
+            n, un = by_cls.get(c, (0, 0))
+            by_cls[c] = (n + 1, un + (finding_hyp_cell_kind(f) != "linked"))
+        strong_hosts = {str(a.get("host") or "").strip().lower()
+                        for a in (ledger.get("assets") or [])
+                        if a.get("mode") == "strongest"}
+        for c, (n, un) in sorted(by_cls.items()):
+            # 单条未归因是探索性命中的正常形态；**整类 ≥2 条全未归因**才说明
+            # 这一类从没人猜过——命中是枚举扫出来的，不是假设验证出来的。
+            if n < 2 or un < n:
+                continue
+            fnd_hosts = {str(f.get("host") or "").strip().lower() for f in fnds
+                         if class_of_kind(f.get("kind")) == c
+                         and finding_hyp_cell_kind(f) != "linked"}
+            hard = bool(fnd_hosts & strong_hosts)
+            A("FAIL" if hard else "WARN", "S40",
+              f"类 `{c}` 的 {n} 条 finding 全部未归因（—/表外/空/非规范 id）——"
+              f"整类命中不是假设驱动的（枚举扫出后补账），漏检时无从归因到"
+              f"「哪条假设该有而没写」；补真实假设编号，或显式登记本类为"
+              f"探索性命中并写明为何提不出假设"
+              f"{'；最强模式承诺全量假设覆盖，故升 FAIL' if hard else ''}")
+        un_total = sum(un for _, un in by_cls.values())
+        # 类级门禁守「哪一类」，配比守「整体」——某类各剩 1 条未归因时类级不报，
+        # 但过半命中不在假设覆盖内仍说明假设驱动名存实亡。
+        if len(fnds) >= 5 and un_total / len(fnds) > 0.5:
+            A("WARN", "S40",
+              f"未归因命中 {un_total}/{len(fnds)}（{un_total / len(fnds):.0%}）——"
+              f"过半命中不在假设表覆盖内，假设驱动名存实亡；"
+              f"这些命中靠 playbook 枚举扫出，一旦漏检无法归因到任何一条猜测")
 
     # ---- S31 ASVS 章节覆盖 / S32 WSTG 类目覆盖（按章计数 + 零覆盖须有交代）----
     # 诉求是「按外部标准看还差哪些章」，不是「算全集差集」——哪一章不适用只能人判，
