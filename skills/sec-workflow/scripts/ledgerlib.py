@@ -2059,6 +2059,10 @@ CLUSTER_NOTE_RE = re.compile(
 CLUSTER_NOTE_NEG = ("非", "不", "无", "未", "勿")
 CLUSTER_MIN_MEMBERS = 2
 HOST_IN_URL_RE = re.compile(r"https?://([^/\s\"'`]+)")
+# 裸主机名（无 scheme）：`other.example.com`。落点里写「扩散至 other.example.com」是
+# 正常写法，而 `HOST_IN_URL_RE` 只认带 scheme 的 URL——只用它会让这种落点在**形态层**
+# 就判「无可指实体」，与 `_strong_dim_check`（它认 host 类）自相矛盾。
+BARE_HOST_RE = re.compile(r"\b((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,})\b", re.I)
 # 路径级 URL 抽取：host + path（S20 跨主机同路径比对用；host 段可含端口，path 缺省为 "/"）
 HOST_PATH_IN_URL_RE = re.compile(r"https?://([^/\s\"'`]+)(/[^\s\"'`]*)?")
 
@@ -2143,6 +2147,10 @@ STRONG_TABLE = ("| 维度 | 覆盖对象 | 状态 | 证据/落点 |", "| --- | -
 STRONG_ROUND_TABLE = ("| 轮次 | 维度 | 覆盖对象 | 状态 | 证据/落点 |",
                       "| --- | --- | --- | --- | --- |")
 STRONG_ROUND_RE = re.compile(r"^R?(\d+)$", re.I)
+# 收敛声明：诚实收敛（测到饱和、无可指新增）是**合法结局**，不是失败。
+# 没有这个出口时，「每轮须有新增」会逼着 Agent 编一个新 req# 出来换绿——
+# 门禁把诚实判红、把造假判绿，是最坏的一种设计。
+COLLAPSE_RE = re.compile(r"收敛|饱和|无新增|已饱和|saturat", re.I)
 
 
 def strong_round(e):
@@ -2190,7 +2198,7 @@ def strong_has_anchor(blob):
     if hyp_has_action_anchor(t):
         return True
     return bool(HYP_ID_RE.search(t) or FINDING_ID_RE.search(t)
-                or HOST_IN_URL_RE.search(t))
+                or HOST_IN_URL_RE.search(t) or BARE_HOST_RE.search(t))
 
 
 def _strong_anchor_kinds(blob):
@@ -2253,6 +2261,9 @@ def _strong_dim_check(ledger, a, dim, blob):
     cited_f = set(FINDING_ID_RE.findall(blob))
     cited_r = expand_req_ids(blob)
     cited_hosts = {m.group(1).split(":")[0].lower() for m in HOST_IN_URL_RE.finditer(blob)}
+    # 裸主机（`扩散至 other.example.com`）与 URL 主机同权——扩散对象是资产，不是请求，
+    # 强求带 scheme 会把最自然的写法判成无落点。
+    cited_hosts |= {m.group(1).lower() for m in BARE_HOST_RE.finditer(blob)}
 
     if dim == "多视角独立假设":
         real = cited_h & hyp_ids
@@ -4492,11 +4503,6 @@ def _validate_asset(a, scope, seen_host, A, ledger=None):
             _target = int(a.get("strongest_target_rounds") or 0)
         except (TypeError, ValueError):
             _target = 0
-        if _target > 0 and _rounds and _rounds[-1] < _target:
-            A("FAIL" if status == "[x]" else "WARN", "S39",
-              f"{tag}: 声明目标 {_target} 轮但只落盘 {len(_rounds)} 轮"
-              f"（最高 R{_rounds[-1]}）——时间预算兑现为轮次，"
-              f"未达标不得标 [x]；时间耗尽须写交接摘要而非补满轮次")
         _all_seen_dims = []
         for _r in _rounds:
             _rows = _by_round[_r]
@@ -4573,27 +4579,61 @@ def _validate_asset(a, scope, seen_host, A, ledger=None):
             _all_seen_dims.append((_r, set(_seen_dim)))
 
         # ---- 轮间增量：时间换效果的兑现判据 ----
-        # 单轮时完全不判（旧台账零成本）。多轮时每轮必须相对**此前所有轮**带出新实体，
-        # 否则「跑了 8 轮」只是把 R1 复写 8 遍——与「同一端点测五十遍」同形，收益为零。
+        # 单轮时完全不判（旧台账零成本）。多轮时判两件事，且**分级不同**：
+        #   ①本轮证据文本整体是前序轮的**子集** → FAIL。这是不可辩解的复写：
+        #     一行字都没改，说明这一轮没做任何事，与「同一端点测五十遍」同形。
+        #   ②文本有变但没有新的可指实体 → WARN，不 FAIL。因为「没新增」有两种：
+        #     诚实收敛（测到饱和）与敷衍。静态判据分不开这两者，而把它们一律判 FAIL
+        #     会逼着 Agent 编一个新 req# 换绿——门禁把诚实判红、把造假判绿，是最坏的
+        #     设计。故此处只提示复核，并把**收敛声明**作为合法出口（写了收敛 + 有
+        #     请求痕，说明确实做过并已饱和）。
         if len(_rounds) >= 2:
-            _tokens_by_round = {}
+            _ev_by_round, _tokens_by_round = {}, {}
             for _r in _rounds:
-                _toks = set()
+                _ev, _toks = set(), set()
                 for e in _by_round[_r]:
-                    _blob = " ".join(str(e.get(k) or "") for k in ("evidence", "scope"))
-                    _toks |= set(re.findall(r"req#\d+|F-\d+|[A-Za-z]-\d+|[a-f0-9]{8,}", _blob))
-                _tokens_by_round[_r] = _toks
+                    for k in ("evidence", "scope"):
+                        _t = str(e.get(k) or "").strip()
+                        if _t:
+                            _ev.add(_t)
+                            _toks |= set(re.findall(
+                                r"req#\d+|F-\d+|[A-Za-z]-\d+|[a-f0-9]{8,}", _t))
+                _ev_by_round[_r], _tokens_by_round[_r] = _ev, _toks
+            _collapsed = any(COLLAPSE_RE.search(" ".join(_ev_by_round[r]))
+                             for r in _rounds)
             for _r in _rounds[1:]:
-                _prior = set().union(*(_tokens_by_round[x] for x in _rounds if x < _r))
-                _new = _tokens_by_round[_r] - _prior
-                if not _new:
+                _prior_ev = set().union(*(_ev_by_round[x] for x in _rounds if x < _r))
+                _prior_tok = set().union(*(_tokens_by_round[x] for x in _rounds if x < _r))
+                _cur_ev, _cur_tok = _ev_by_round[_r], _tokens_by_round[_r]
+                _new = _cur_tok - _prior_tok
+                if _cur_ev and _cur_ev <= _prior_ev:
                     A("FAIL" if status == "[x]" else "WARN", "S39",
-                      f"{tag} R{_r}: 本轮落点的可指实体与前序轮完全相同"
-                      f"（{'、'.join(sorted(_tokens_by_round[_r]))[:60] or '空'}）——"
-                      f"复写同一批证据不算一轮，时间换效果要求每轮带出新推翻/新扩散/新假设")
-                else:
+                      f"{tag} R{_r}: 本轮落点文本与前序轮**逐字相同**"
+                      f"（{len(_cur_ev)} 条全为复写）——这一轮没有做任何事；"
+                      f"复写同一批证据不算一轮，时间换效果要求每轮真的推进")
+                elif _new:
                     A("PASS", "S39", f"{tag} R{_r}: 相对前轮新增 {len(_new)} 个可指实体"
                                      f"（{'、'.join(sorted(_new))[:60]}）")
+                elif COLLAPSE_RE.search(" ".join(_cur_ev)):
+                    A("PASS", "S39", f"{tag} R{_r}: 声明收敛且无新可指实体"
+                                     f"——测到饱和是合法结局（已写明收敛依据）")
+                else:
+                    A("WARN", "S39", f"{tag} R{_r}: 本轮无可指新增实体"
+                                     f"（{'、'.join(sorted(_cur_tok))[:50] or '空'}）——"
+                                     f"若确实测到饱和，在落点里写明「收敛」及已覆盖的面；"
+                                     f"若只是复述，这一轮没有产生新信息")
+            # 目标轮次未达标：收敛是合法提前结束（写清依据即可），否则视为时间未兑现。
+            if _target > 0 and _rounds and _rounds[-1] < _target:
+                if _collapsed:
+                    A("PASS", "S39", f"{tag}: 目标 {_target} 轮，实际 {len(_rounds)} 轮后收敛"
+                                     f"——提前饱和是合法结局（落点已写明收敛依据）")
+                else:
+                    A("FAIL" if status == "[x]" else "WARN", "S39",
+                      f"{tag}: 声明目标 {_target} 轮但只落盘 {len(_rounds)} 轮"
+                      f"（最高 R{_rounds[-1]}）且未声明收敛——时间预算兑现为轮次，"
+                      f"未达标不得标 [x]；若已饱和请写明收敛依据，"
+                      f"若时间耗尽请写交接摘要（不补造轮次）")
+
 
 def _check_hyp_closure(hyps, tag, hard, ledger, A, seen_ids=None):
     """S19 假设侧四条不变量的共用实现（资产级与簇级同判据 · 第 ⑤ 条抽公用）。

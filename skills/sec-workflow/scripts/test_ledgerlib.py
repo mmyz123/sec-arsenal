@@ -1890,9 +1890,19 @@ _s39_case("S39-14 三维系共用同一落点 → WARN（为过门禁而填，�
           {("S39", "WARN")})
 
 # ---- S39 轮次递进：时间投入兑现为「每轮新产出」 ----
-def _ladder_lg(round_spec, target=0):
-    """`round_spec` = [(轮次标签, {维度: 落点})]，未给的维度用基线合法落点。"""
+def _ladder_lg(round_spec, target=0, extra_host=None):
+    """`round_spec` = [(轮次标签, {维度: 落点})]，未给的维度用基线合法落点。
+
+    `extra_host` 用于「模式扩散落到另一台 host」的场景——判据要求那台 host
+    **在台账里真实存在**，夹具缺它就等于测不到该分支。
+    """
     lg = _strong_lg()
+    if extra_host:
+        lg["assets"].append({
+            "host": extra_host, "type": "web", "tier": "标准", "priority": "P2",
+            "status": "[ ]", "roles": ["匿名"],
+            "matrix": [_safe_row(f"`GET /x{i}`") for i in range(2)],
+        })
     a = lg["assets"][0]
     rows = []
     for r, ev in round_spec:
@@ -1928,6 +1938,37 @@ _dup_lg["assets"][0]["strongest"].append(
      "evidence": _STRONG_EVIDENCE[L.STRONG_DIM_KEYS[0]]})
 _s39_case("S39-20 同一轮内维度重复 → WARN（每轮每维只一行）",
           _dup_lg, {("S39", "WARN")})
+
+# ---- S39 轮间分级：复写 FAIL / 无新增 WARN / 收敛 PASS ----
+# 这三条守的是「门禁不能把诚实判红、把造假判绿」。静态判据分不开「诚实收敛」与
+# 「敷衍复述」，故只有**逐字复写**判 FAIL，其余给 WARN 并留收敛出口。
+_WRAP_R2 = dict(_STRONG_EVIDENCE)
+# 措辞变了但仍只引用前轮已有的 H-03（refuted）——维度判据会放行，轮间判据应给 WARN
+_WRAP_R2["多轮对抗证伪"] = "第 2 轮反例复审：H-03 复核后仍被推翻"
+
+_s39_case("S39-21 R2 文本逐字复写 R1 → FAIL（这一轮没做任何事）",
+          _ladder_lg([("R1", {}), ("R2", {})]), {("S39", "FAIL")})
+
+_s39_case("S39-22 R2 文本有变但无可指新实体 → WARN 不 FAIL（须人工复核，不逼造假）",
+          _ladder_lg([("R1", {}), ("R2", _WRAP_R2)]),
+          {("S39", "WARN")}, {("S39", "FAIL")})
+
+_s39_case("S39-23 R2 写明收敛 → PASS（测到饱和是合法结局）",
+          _ladder_lg([("R1", {}), ("R2", {k: v + "；本轮已收敛，无新可指实体"
+                                      for k, v in _STRONG_EVIDENCE.items()})]),
+          {("S39", "PASS")}, {("S39", "FAIL"), ("S39", "WARN")})
+
+_s39_case("S39-24 目标未达标但声明收敛 → 不 FAIL（提前饱和合法）",
+          _ladder_lg([("R1", {}), ("R2", {k: v + "；已收敛"
+                                          for k, v in _STRONG_EVIDENCE.items()})],
+                     target=8),
+          set(), {("S39", "FAIL")})
+
+_s39_case("S39-25 模式扩散落点用裸主机 → 不误判（`other.example.com` 合法写法）",
+          _ladder_lg([("R1", {}),
+                      ("R2", {"模式扩散": "已扩散至 other.example.com 同类 delete"})],
+                     extra_host="other.example.com"),
+          set(), {("S39", "FAIL")})
 
 for label, ok in s39_checks:
     print(("%s  | %s" % ("PASS" if ok else "MISS", label)))
